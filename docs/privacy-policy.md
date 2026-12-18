@@ -1,6 +1,6 @@
 # Integritetspolicy – Ibadah
 
-**Senast uppdaterad:** 23 september 2026
+**Utkast för version 1.0.** Ange publiceringsdatum och bekräftad kontaktadress före publicering.
 
 ## Om appen
 
@@ -37,12 +37,9 @@ Appen är inte riktad till barn under 13 år på ett sätt som kräver särskild
 
 ## Dina val
 
-Du kan:
+Dina poster sparas tills du raderar dem. För att radera uppgifterna i appen, välj **Inställningar → Radera all data**, rensa **lagringen** (inte bara cacheminnet) i Android eller avinstallera appen.
 
-- radera appdata via Android-inställningar (rensa lagring/cache för Ibadah), eller
-- avinstallera appen
-
-Då försvinner den lokala datan från enheten (såvida du inte har en egen backup du själv skapat).
+Du kan skapa en JSON-säkerhetskopia via Inställningar. Android visar en filväljare där du själv väljer var kopian sparas, även en molntjänst om du väljer en sådan plats. Filen kan innehålla din privata bönhistorik. En exporterad kopia raderas inte tillsammans med appen; radera den separat från platsen där du sparade den. Återställning ersätter din befintliga apphistorik.
 
 ## Ändringar
 
@@ -50,8 +47,4 @@ Om vi senare lägger till konto, synk eller analys uppdaterar vi den här policy
 
 ## Kontakt
 
-Frågor om integritet: kontakta appägaren via GitHub-profilen **altaheer** (repository för Ibadah / qadha-quest-tracker) eller den e-postadress som anges i Google Play-listningen.
-
----
-
-*Detta är ett utkast lämpligt att publicera på GitHub Pages, en Google Doc-länk eller din egen webbplats. Lägg in den publika URL:en i Play Console under Privacy policy.*
+Frågor om integritet: **[bekräftad kontaktadress för Ibadah]**.

@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Minus, Plus, Sparkles } from 'lucide-react';
 import { QadhaSetupDialog } from '@/components/QadhaSetupDialog';
 import { QadhaPrayerRow } from '@/components/QadhaPrayerRow';
@@ -9,6 +9,7 @@ import { localeFor } from '@/lib/date';
 import { PageHint } from '@/components/PageHint';
 import { EmptyState, Page, PageHeader, Panel, SectionLabel, Stat } from '@/components/common';
 import { AnimatedNumber } from '@/components/AnimatedNumber';
+import { readProgress, recordProgress, todayKey } from '@/lib/qadhaProgress';
 import { useSawmQadha } from '@/hooks/useSawmQadha';
 
 const PRAYERS: { key: keyof PrayerCounts; nameKey: string; arabicName: string }[] = [
@@ -39,6 +40,32 @@ export default function Qadha() {
   const sawm = useSawmQadha();
 
   const daysToComplete = calculateDaysToComplete();
+  const [day, setDay] = useState(todayKey);
+  const [progress, setProgress] = useState(readProgress);
+  const [last, setLast] = useState<{ prayer: keyof PrayerCounts; day: string; remaining: number } | null>(null);
+  const done = progress[day] ?? 0;
+  const goalReached = done >= dailyGoal;
+  useEffect(() => {
+    const refresh = () => setDay(todayKey());
+    window.addEventListener('focus', refresh);
+    const timer = window.setInterval(refresh, 15000);
+    return () => { window.removeEventListener('focus', refresh); window.clearInterval(timer); };
+  }, []);
+  const markDone = (prayer: keyof PrayerCounts) => {
+    if (counts[prayer] < 1) return;
+    const date = todayKey();
+    decrement(prayer);
+    setDay(date);
+    setProgress(recordProgress(date, 1));
+    setLast({ prayer, day: date, remaining: counts[prayer] - 1 });
+  };
+  const undo = () => {
+    if (!last || counts[last.prayer] !== last.remaining) return;
+    increment(last.prayer);
+    setProgress(recordProgress(last.day, -1));
+    setLast(null);
+  };
+  const canUndo = last && last.day === day && counts[last.prayer] === last.remaining;
 
   /** The date the backlog reaches zero at the current pace. */
   const completionLabel = useMemo(() => {
@@ -68,7 +95,7 @@ export default function Qadha() {
     setDailyGoal(Math.min(GOAL_MAX, Math.max(GOAL_MIN, dailyGoal + delta)));
 
   const handleResetAll = () => {
-    if (window.confirm(t('qadha.resetAllConfirm'))) resetAll();
+    if (window.confirm(t('qadha.resetAllConfirm'))) { setLast(null); resetAll(); }
   };
 
   return (
@@ -77,8 +104,24 @@ export default function Qadha() {
 
       <PageHint id="qadha" />
 
+      {(totalPrayers > 0 || done > 0) && (
+        <Panel className="p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-semibold">{t('qadhaProgress.title')}</p>
+            <p className="text-sm text-primary" role="status">
+              {t('qadhaProgress.ratio').replace('{done}', done.toLocaleString(localeFor(lang))).replace('{goal}', dailyGoal.toLocaleString(localeFor(lang)))}
+              {goalReached && <span className="ms-2">{t('qadhaProgress.reached')}</span>}
+            </p>
+          </div>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+            <div className="h-full rounded-full bg-primary motion-safe:transition-all" style={{ width: `${Math.min(done / dailyGoal, 1) * 100}%` }} />
+          </div>
+          {canUndo && <button type="button" className="mt-2 min-h-11 text-sm font-medium text-primary underline" onClick={undo}>{t('qadhaProgress.undo')}</button>}
+        </Panel>
+      )}
+
       {totalPrayers === 0 ? (
-        <EmptyState icon={Sparkles} title={t('qadha.empty')} description={t('qadha.emptyDesc')} />
+        <EmptyState icon={Sparkles} title={done ? t('qadhaProgress.allDone') : t('qadha.empty')} description={done ? undefined : t('qadha.emptyDesc')} />
       ) : (
         /* The one number this screen exists to show, and how long it will take. */
         <Panel className="animate-rise">
@@ -141,11 +184,11 @@ export default function Qadha() {
               arabicName={prayer.arabicName}
               showArabic={showArabic}
               count={counts[prayer.key]}
-              onIncrement={() => increment(prayer.key)}
-              onDecrement={() => decrement(prayer.key)}
-              onSetCount={(next) => setCount(prayer.key, next)}
+              onIncrement={() => { setLast(null); increment(prayer.key); }}
+              onDecrement={() => markDone(prayer.key)}
+              onSetCount={(next) => { setLast(null); setCount(prayer.key, next); }}
               incrementLabel={t('qadha.increase').replace('{prayer}', name)}
-              decrementLabel={t('qadha.decrease').replace('{prayer}', name)}
+              decrementLabel={t('qadhaProgress.done').replace('{prayer}', name)}
             />
           );
         })}

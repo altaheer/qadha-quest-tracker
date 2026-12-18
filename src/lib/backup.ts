@@ -1,3 +1,6 @@
+import { QADHA_COUNT_LIMIT, QADHA_PRAYERS } from './qadhaCounts';
+import { QADHA_PROGRESS_KEY } from './qadhaProgress';
+
 // All personal data lives on this device only. A backup file is therefore the
 // user's single safety net — it must capture every key the app owns, not a
 // subset. Keep APP_STORAGE_KEYS in sync whenever a new key is introduced.
@@ -11,6 +14,7 @@ export const APP_STORAGE_KEYS = [
   'qadha-prayer-counts',
   'qadha-daily-goal',
   'qadha-history',
+  QADHA_PROGRESS_KEY,
   // Sawm qadha
   'sawm-qadha-count',
   'sawm-qadha-daily-goal',
@@ -32,7 +36,11 @@ export const APP_STORAGE_KEYS = [
   'app-prefs',
   'app-language',
   'onboarding-complete',
+  'practice-guide-offered',
   'seen-tooltips',
+  'backup-exported',
+  'backup-restored',
+  'notifications-last-pending-shown',
 ] as const;
 
 export const BACKUP_VERSION = 2;
@@ -97,7 +105,7 @@ function toEntries(parsed: unknown): Record<string, string> | null {
   if (typeof parsed !== 'object' || parsed === null) return null;
 
   const v2 = parsed as Partial<BackupFile>;
-  if (v2.entries && typeof v2.entries === 'object') {
+  if (v2.app === 'qadha-tracker' && v2.version === BACKUP_VERSION && isRecord(v2.entries)) {
     const out: Record<string, string> = {};
     for (const [key, value] of Object.entries(v2.entries)) {
       // Ignore anything that is not a key this app owns, so a tampered or
@@ -109,7 +117,7 @@ function toEntries(parsed: unknown): Record<string, string> | null {
   }
 
   const v1 = parsed as Partial<BackupFileV1>;
-  if (v1.data && typeof v1.data === 'object') {
+  if (v1.version === 1 && isRecord(v1.data)) {
     const out: Record<string, string> = {};
     for (const [field, value] of Object.entries(v1.data)) {
       const key = V1_FIELD_TO_KEY[field];
@@ -122,6 +130,39 @@ function toEntries(parsed: unknown): Record<string, string> | null {
   return null;
 }
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+
+function validQadhaEntries(entries: Record<string, string>): boolean {
+  try {
+    if ('qadha-prayer-counts' in entries) {
+      const counts: unknown = JSON.parse(entries['qadha-prayer-counts']);
+      if (!isRecord(counts)) return false;
+      for (const key of QADHA_PRAYERS) {
+        if (!(key in counts)) continue; // older backups can omit zero-valued prayers
+        const n = counts[key];
+        if (typeof n !== 'number' || !Number.isSafeInteger(n) || n < 0 || n > QADHA_COUNT_LIMIT) return false;
+      }
+    }
+    if ('qadha-daily-goal' in entries) {
+      const goal = Number(entries['qadha-daily-goal']);
+      if (!Number.isInteger(goal) || goal < 1 || goal > 100) return false;
+    }
+    if (QADHA_PROGRESS_KEY in entries) {
+      const p: unknown = JSON.parse(entries[QADHA_PROGRESS_KEY]);
+      if (!isRecord(p) || Object.entries(p).some(([date, n]) =>
+        !/^\d{4}-\d{2}-\d{2}$/.test(date) || typeof n !== 'number' || !Number.isSafeInteger(n) || n < 1)) return false;
+    }
+    if ('prayer-history' in entries) {
+      const history: unknown = JSON.parse(entries['prayer-history']);
+      if (!isRecord(history) || Object.values(history).some((day) => !isRecord(day) || ('prayers' in day && !isRecord(day.prayers)))) return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function restoreBackup(fileContents: string): RestoreResult {
   let parsed: unknown;
   try {
@@ -131,7 +172,7 @@ export function restoreBackup(fileContents: string): RestoreResult {
   }
 
   const entries = toEntries(parsed);
-  if (!entries || Object.keys(entries).length === 0) {
+  if (!entries || Object.keys(entries).length === 0 || !validQadhaEntries(entries)) {
     return { status: 'invalid' };
   }
 

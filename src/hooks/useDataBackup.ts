@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import {
   backupFilename,
   clearAllData,
@@ -9,19 +10,30 @@ import {
 
 export type { RestoreResult };
 
+type ExportStatus = 'saved' | 'cancelled' | 'started';
+const nativeBackup = registerPlugin<{
+  save(options: { filename: string; contents: string }): Promise<{ status: 'saved' | 'cancelled' }>;
+}>('IbadahBackup');
+
 export function useDataBackup() {
-  const exportData = useCallback(() => {
-    const blob = new Blob([JSON.stringify(createBackup(), null, 2)], {
+  const exportData = useCallback(async (): Promise<ExportStatus> => {
+    const filename = backupFilename();
+    const contents = JSON.stringify(createBackup(), null, 2);
+    if (Capacitor.getPlatform() === 'android') {
+      return (await nativeBackup.save({ filename, contents })).status;
+    }
+    const blob = new Blob([contents], {
       type: 'application/json',
     });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = backupFilename();
+    link.download = filename;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return 'started';
   }, []);
 
   const importData = useCallback((file: File): Promise<RestoreResult> => {

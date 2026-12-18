@@ -1,3 +1,4 @@
+import { readProgress } from '@/lib/qadhaProgress';
 import { useEffect, useMemo, useState } from 'react';
 import {
   achievements,
@@ -158,9 +159,9 @@ function computeStats(unlockedCountForMeta: number): AchievementStats {
   }
 
   const qadhaTotal = Object.values(qadhaCounts).reduce((a, b) => a + (b || 0), 0);
-  const qadhaLogged = qadhaTotal > 0 || missedInHistory > 0;
-  const qadhaMadeUp = Math.max(0, missedInHistory - qadhaTotal);
-  const qadhaReachedZero = qadhaLogged && qadhaTotal === 0;
+  const qadhaMadeUp = Object.values(readProgress()).reduce((sum, n) => sum + n, 0);
+  const qadhaLogged = qadhaTotal > 0 || missedInHistory > 0 || qadhaMadeUp > 0;
+  const qadhaReachedZero = qadhaMadeUp > 0 && qadhaTotal === 0;
   const qadhaGoalSet = localStorage.getItem('qadha-daily-goal') !== null;
 
   return {

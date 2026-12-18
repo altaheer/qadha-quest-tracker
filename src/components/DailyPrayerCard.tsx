@@ -66,7 +66,7 @@ export function DailyPrayerCard({
   delay = 0,
 }: DailyPrayerCardProps) {
   const { t, lang } = useTranslation();
-  const { showArabic } = useUserPrefs();
+  const { showArabic, showPoints } = useUserPrefs();
   const [isOpen, setIsOpen] = useState(false);
   const completedSunnah = sunnahItems.filter((s) => s.completed).length;
   const marked = status !== 'pending';
@@ -111,13 +111,13 @@ export function DailyPrayerCard({
         </div>
 
         <div className="flex shrink-0 items-center gap-2.5">
-          {streak.current > 0 && (
+          {showPoints && streak.current > 0 && (
             <span className="flex items-center gap-1 text-accent" title={t('prayers.streak')}>
               <Flame className="h-3.5 w-3.5" strokeWidth={2} />
               <span className="text-[0.8125rem] font-medium tabular-nums">{streak.current}</span>
             </span>
           )}
-          {points > 0 && (
+          {showPoints && points > 0 && (
             <span
               className="text-[0.75rem] font-medium tabular-nums text-muted-foreground/70"
               title={comboMultiplier > 1 ? `× ${comboMultiplier.toFixed(1)}` : undefined}

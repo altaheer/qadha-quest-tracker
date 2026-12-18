@@ -43,7 +43,7 @@ function InfoButton({ id }: { id: string }) {
 
 export default function Habits() {
   const { t, tHabit, tHabitCategory } = useTranslation();
-  const { showArabic } = useUserPrefs();
+  const { showArabic, showPoints } = useUserPrefs();
   const {
     completedHabits,
     pausedHabits,
@@ -71,11 +71,11 @@ export default function Habits() {
       <Panel>
         <div className="flex items-center justify-between gap-4 px-5 py-4">
           <Stat value={getCompletedCount() + '/' + getActiveCount()} label={t('habits.completed')} tone="primary" />
-          <Stat
+          {showPoints && (<Stat
             className="text-end"
             value={getTotalPoints()}
             label={t('habits.pointsToday')}
-          />
+          />)}
         </div>
       </Panel>
 
@@ -159,9 +159,9 @@ export default function Habits() {
                             <span className="text-xs text-muted-foreground block">{habit.arabicName}</span>
                           )}
                         </div>
-                        <span className={`text-xs font-medium ${completedHabits.has(habit.id) ? 'text-primary' : 'text-muted-foreground'}`}>
+                        {showPoints && (<span className={`text-xs font-medium ${completedHabits.has(habit.id) ? 'text-primary' : 'text-muted-foreground'}`}>
                           +{habit.points}p
-                        </span>
+                        </span>)}
                       </button>
                       <InfoButton id={habit.id} />
                       <button
@@ -184,7 +184,7 @@ export default function Habits() {
                             <div className="flex-1">
                               <span className="text-sm text-muted-foreground line-through">{tHabit(habit.id)}</span>
                             </div>
-                            <span className="text-xs text-muted-foreground">+{habit.points}p</span>
+                            {showPoints && <span className="text-xs text-muted-foreground">+{habit.points}p</span>}
                           </div>
                           <InfoButton id={habit.id} />
                           <button

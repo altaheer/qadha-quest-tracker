@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { BarChart3, BookOpen, Moon, RotateCcw, Sparkles, Target, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, BarChart3, BookOpen, Moon, RotateCcw, Sparkles, Target, type LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useTranslation, languageLabels, Language, type TKey } from '@/lib/i18n';
+import { QADHA_COUNT_LIMIT, readQadhaCounts } from '@/lib/qadhaCounts';
 import { useQadhaPrayers } from '@/hooks/useQadhaPrayers';
 import { useHabitsTracking, levelHabitCount } from '@/hooks/useHabitsTracking';
 import { useUserPrefs } from '@/hooks/useUserPrefs';
@@ -22,7 +23,10 @@ export function hasCompletedOnboarding() {
 }
 
 export function resetOnboarding() {
-  try { localStorage.removeItem(ONBOARDING_KEY); } catch {}
+  try {
+    localStorage.setItem('practice-guide-offered', '1');
+    localStorage.removeItem(ONBOARDING_KEY);
+  } catch {}
 }
 
 interface Props {
@@ -33,7 +37,7 @@ type Level = 'easy' | 'medium' | 'hard' | 'sahabah' | 'custom';
 
 const prayerKeys = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'] as const;
 
-const STEPS = [0, 1, 2, 3];
+const STEPS = [0, 1, 2, 3, 4];
 
 /**
  * The four things the app tracks, in the order they appear in the nav. Icons
@@ -61,40 +65,53 @@ const LEVELS: { key: Level; desc: TKey }[] = [
 export function Onboarding({ onComplete }: Props) {
   const { t, lang, setLanguage } = useTranslation();
   const [step, setStep] = useState(0);
-  const [counts, setCounts] = useState<Record<string, string>>({
-    fajr: '', dhuhr: '', asr: '', maghrib: '', isha: '',
+  const [points, setPoints] = useState<boolean | null>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (scroller.current) scroller.current.scrollTop = 0; }, [step]);
+  const [counts, setCounts] = useState<Record<string, string>>(() => {
+    const existing = readQadhaCounts(localStorage.getItem('qadha-prayer-counts'));
+    return Object.fromEntries(prayerKeys.map((key) => [key, existing[key] ? String(existing[key]) : '']));
   });
+  const [skipBalances, setSkipBalances] = useState(false);
   /** False while the guided flow is running; true once there are numbers to show. */
   const [manualEntry, setManualEntry] = useState(false);
   const { setCount } = useQadhaPrayers();
   const { applyLevel } = useHabitsTracking();
-  const { autoMarkMissed, setAutoMarkMissed, autoMarkMissedTime, setAutoMarkMissedTime } = useUserPrefs();
+  const { autoMarkMissed, setAutoMarkMissed, autoMarkMissedTime, setAutoMarkMissedTime, setShowPoints } = useUserPrefs();
 
   const finish = (level: Level) => {
     // Write directly to localStorage so values persist even though this
     // component unmounts before React flushes the setCount state updates.
-    const parsed: Record<string, number> = {};
-    prayerKeys.forEach((k) => {
-      const n = parseInt(counts[k] || '0', 10);
-      parsed[k] = !isNaN(n) && n > 0 ? n : 0;
-      setCount(k, parsed[k]);
-    });
-    try {
-      localStorage.setItem('qadha-prayer-counts', JSON.stringify(parsed));
-      window.dispatchEvent(new Event('qadha-updated'));
-    } catch {}
+    if (!skipBalances) {
+      const parsed: Record<string, number> = {};
+      prayerKeys.forEach((k) => {
+        const n = Number(counts[k]);
+        parsed[k] = Number.isSafeInteger(n) && n > 0 ? Math.min(n, QADHA_COUNT_LIMIT) : 0;
+        setCount(k, parsed[k]);
+      });
+      try {
+        localStorage.setItem('qadha-prayer-counts', JSON.stringify(parsed));
+        window.dispatchEvent(new Event('qadha-updated'));
+      } catch { /* the app remains usable when device storage is unavailable */ }
+    }
     applyLevel(level);
+    setShowPoints(points === true);
     try { localStorage.setItem(ONBOARDING_KEY, '1'); } catch {}
     onComplete();
   };
 
-  const skipQadha = () => setStep(3);
+  const skipQadha = () => { setSkipBalances(true); setStep(3); };
   const goNext = () => setStep((s) => s + 1);
+  const previousStep = () => setStep((s) => Math.max(0, s - 1));
+  const goBack = () => {
+    if (step === 2 && manualEntry) setManualEntry(false);
+    else previousStep();
+  };
 
   return (
     <div className="fixed inset-0 z-[200] bg-background flex flex-col">
-      <div className="flex-1 overflow-y-auto px-6 py-10 flex items-center justify-center">
-        <div className="w-full max-w-md">
+      <div ref={scroller} className="flex-1 overflow-y-auto px-6 pb-10 pt-10">
+        <div className="mx-auto w-full max-w-md">
           <div className="flex justify-center gap-1.5 mb-8">
             {STEPS.map((i) => (
               <div
@@ -106,6 +123,13 @@ export function Onboarding({ onComplete }: Props) {
               />
             ))}
           </div>
+
+          {step > 0 && (step !== 2 || manualEntry) && (
+            <Button type="button" variant="ghost" className="mb-3 min-h-11 gap-2 -ms-2" onClick={goBack}>
+              <ArrowLeft aria-hidden="true" className="h-4 w-4 rtl:rotate-180" />
+              {t('common.back')}
+            </Button>
+          )}
 
           <AnimatePresence mode="wait">
             {step === 0 && (
@@ -225,6 +249,7 @@ export function Onboarding({ onComplete }: Props) {
                       setManualEntry(true);
                     }}
                     onManual={() => setManualEntry(true)}
+                    onBack={previousStep}
                   />
                 ) : (
                   <div className="space-y-3 mb-6">
@@ -237,6 +262,8 @@ export function Onboarding({ onComplete }: Props) {
                           id={k}
                           type="number"
                           min={0}
+                          max={QADHA_COUNT_LIMIT}
+                          step={1}
                           inputMode="numeric"
                           placeholder="0"
                           value={counts[k]}
@@ -278,7 +305,7 @@ export function Onboarding({ onComplete }: Props) {
                     </div>
 
                     <div className="space-y-2">
-                      <Button size="lg" className="w-full" onClick={goNext}>
+                      <Button size="lg" className="w-full" onClick={() => { setSkipBalances(false); goNext(); }}>
                         {t('common.next')}
                       </Button>
                       <Button variant="ghost" className="w-full" onClick={skipQadha}>
@@ -291,8 +318,29 @@ export function Onboarding({ onComplete }: Props) {
             )}
 
             {step === 3 && (
+              <motion.div key="points" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }}>
+                <div className="mb-6">
+                  <h2 className="font-display text-2xl font-bold mb-2">{t('pointsPrefs.question')}</h2>
+                  <p className="text-sm text-muted-foreground">{t('pointsPrefs.explanation')}</p>
+                </div>
+                <div className="space-y-2" role="group" aria-label={t('pointsPrefs.title')}>
+                  {[false, true].map((choice) => (
+                    <Button key={String(choice)} variant={points === choice ? 'default' : 'outline'}
+                      className="min-h-11 w-full justify-start" type="button"
+                      aria-pressed={points === choice} onClick={() => setPoints(choice)}>
+                      {t(choice ? 'pointsPrefs.with' : 'pointsPrefs.without')}
+                    </Button>
+                  ))}
+                </div>
+                <Button size="lg" className="mt-5 w-full" disabled={points === null} onClick={goNext}>
+                  {t('common.next')}
+                </Button>
+              </motion.div>
+            )}
+
+            {step === 4 && (
               <motion.div
-                key="s4"
+                key="s5"
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -12 }}

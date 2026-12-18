@@ -1,3 +1,4 @@
+import { PracticeGuide } from '@/components/PracticeGuide';
 import { useState } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -29,7 +30,7 @@ const pageVariants = {
 
 const pageTransition = { duration: 0.25, ease: [0.4, 0, 0.2, 1] as const };
 
-function AnimatedRoutes() {
+function AnimatedRoutes({ onPractice }: { onPractice: () => void }) {
   const location = useLocation();
 
   const wrap = (node: React.ReactNode) => (
@@ -54,7 +55,7 @@ function AnimatedRoutes() {
         <Route path="/habits" element={wrap(<Habits />)} />
         <Route path="/insights" element={wrap(<Insights />)} />
         <Route path="/calendar" element={wrap(<Calendar />)} />
-        <Route path="/settings" element={wrap(<Settings />)} />
+        <Route path="/settings" element={wrap(<Settings onPractice={onPractice} />)} />
         <Route path="/guide" element={wrap(<Guide />)} />
         <Route path="/missions" element={wrap(<Missions />)} />
         <Route path="*" element={wrap(<NotFound />)} />
@@ -66,6 +67,15 @@ function AnimatedRoutes() {
 
 const App = () => {
   const [showOnboarding, setShowOnboarding] = useState(!hasCompletedOnboarding());
+  const [showPractice, setShowPractice] = useState(false);
+  const finishOnboarding = () => {
+    setShowOnboarding(false);
+    try {
+      if (localStorage.getItem('practice-guide-offered')) return;
+      localStorage.setItem('practice-guide-offered', '1');
+    } catch { /* Still offer the guide this time if storage is unavailable. */ }
+    setShowPractice(true);
+  };
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -73,10 +83,11 @@ const App = () => {
         <Toaster />
         <Sonner />
         <BrowserRouter>
-          {showOnboarding && <Onboarding onComplete={() => setShowOnboarding(false)} />}
+          {showOnboarding && <Onboarding onComplete={finishOnboarding} />}
           <Layout>
-            <AnimatedRoutes />
+            <AnimatedRoutes onPractice={() => setShowPractice(true)} />
           </Layout>
+          {showPractice && <PracticeGuide onClose={() => setShowPractice(false)} />}
         </BrowserRouter>
       </TooltipProvider>
     </QueryClientProvider>

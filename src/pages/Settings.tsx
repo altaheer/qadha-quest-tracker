@@ -1,10 +1,11 @@
-import { useRef } from 'react';
+import { PracticeGuideReplay } from '@/components/PracticeGuide';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { useDataBackup } from '@/hooks/useDataBackup';
-import { ChevronRight, Download, Upload, Database, HelpCircle, Shield, RotateCcw, Palette, Clock, Trash2, Bell } from 'lucide-react';
+import { ChevronRight, Download, Upload, Database, HelpCircle, Shield, RotateCcw, Palette, Clock, Trash2, Bell, Sparkles } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { LanguageSelector } from '@/components/LanguageSelector';
@@ -15,17 +16,32 @@ import { useLocalNotifications } from '@/hooks/useLocalNotifications';
 import { resetOnboarding } from '@/components/Onboarding';
 import { Page, PageHeader } from '@/components/common';
 
-export default function Settings() {
+export default function Settings({ onPractice }: { onPractice: () => void }) {
   const { t } = useTranslation();
-  const { showArabic, setShowArabic, autoMarkMissed, setAutoMarkMissed, autoMarkMissedTime, setAutoMarkMissedTime } = useUserPrefs();
+  const { showPoints, setShowPoints, showArabic, setShowArabic, autoMarkMissed, setAutoMarkMissed, autoMarkMissedTime, setAutoMarkMissedTime } = useUserPrefs();
   const { supported: notificationsSupported, permission: notificationPermission, requestPermission } = useLocalNotifications();
   const { exportData, importData, clearData } = useDataBackup();
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const handleExport = () => {
-    exportData();
-    toast({ title: t('common.done'), description: t('settings.export') });
+  const exportingRef = useRef(false);
+  const [exporting, setExporting] = useState(false);
+
+  const handleExport = async () => {
+    if (exportingRef.current) return;
+    exportingRef.current = true;
+    setExporting(true);
+    try {
+      const status = await exportData();
+      if (status !== 'cancelled') {
+        toast({ title: t(status === 'saved' ? 'settings.exportSaved' : 'settings.exportStarted') });
+      }
+    } catch {
+      toast({ title: t('settings.exportFailed'), variant: 'destructive' });
+    } finally {
+      exportingRef.current = false;
+      setExporting(false);
+    }
   };
 
   const handleImportClick = () => fileInputRef.current?.click();
@@ -33,7 +49,7 @@ export default function Settings() {
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
-    if (!file) return;
+    if (!file || !window.confirm(t('settings.restoreConfirm'))) return;
 
     const result = await importData(file);
     if (result.status === 'restored') {
@@ -67,6 +83,7 @@ export default function Settings() {
       <PageHeader title={t('settings.title')} subtitle={t('settings.subtitle')} />
 
       <div className="space-y-3">
+        <PracticeGuideReplay onClick={onPractice} />
         <Link
           to="/guide"
           className="surface-interactive flex items-center gap-3 px-4 py-4"
@@ -110,6 +127,19 @@ export default function Settings() {
               </div>
               <Switch checked={showArabic} onCheckedChange={setShowArabic} />
             </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-border/50">
+          <CardContent className="flex items-start gap-3 p-5">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
+              <Sparkles aria-hidden="true" className="h-5 w-5" />
+            </span>
+            <div className="flex-1">
+              <label className="text-sm font-semibold" htmlFor="show-points">{t('pointsPrefs.title')}</label>
+              <p className="mt-1 text-xs text-muted-foreground">{t('pointsPrefs.explanation')}</p>
+            </div>
+            <Switch id="show-points" checked={showPoints} onCheckedChange={setShowPoints} />
           </CardContent>
         </Card>
 
@@ -192,7 +222,7 @@ export default function Settings() {
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="flex flex-col sm:flex-row gap-3 pt-2">
-              <Button onClick={handleExport} className="flex-1 gap-2">
+              <Button disabled={exporting} onClick={handleExport} className="flex-1 gap-2">
                 <Download className="h-4 w-4" />
                 {t('settings.export')}
               </Button>
@@ -225,6 +255,10 @@ export default function Settings() {
             </div>
           </CardHeader>
           <CardContent>
+            <details className="mb-4 text-sm">
+              <summary className="cursor-pointer font-medium">{t('settings.privacyTitle')}</summary>
+              <p className="mt-2 text-muted-foreground">{t('settings.privacyBody')}</p>
+            </details>
             <Button variant="outline" onClick={handleResetOnboarding} className="w-full gap-2">
               <RotateCcw className="h-4 w-4" />
               {t('settings.resetOnboarding')}

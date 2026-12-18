@@ -1,3 +1,4 @@
+import { useUserPrefs } from '@/hooks/useUserPrefs';
 import { useEffect, useMemo, useState } from 'react';
 import { Target, Sparkles, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -29,6 +30,7 @@ function parseActionValue(v: string): {
 
 export default function MissionsPage() {
   const { t, lang, isRTL, tHabit } = useTranslation();
+  const { showPoints } = useUserPrefs();
   const arabicStyle = lang === 'ar' ? { fontFamily: "'Cairo', sans-serif" } : undefined;
 
   const {
@@ -240,9 +242,9 @@ export default function MissionsPage() {
                   <span>
                     {p.daysRemaining} {t('missions.remaining')}
                   </span>
-                  <span className="text-accent font-medium">
+                  {showPoints && (<span className="text-accent font-medium">
                     +{p.bonus} {t('missions.bonus')}
-                  </span>
+                  </span>)}
                 </div>
                 <p className={`text-xs ${p.missesUsed >= p.missesAllowed ? 'text-destructive' : 'text-muted-foreground'}`}>
                   {missedMsg}
@@ -270,9 +272,9 @@ export default function MissionsPage() {
                   {t('missions.iIntendTo')} <span className="text-gold">{label}</span>{' '}
                   {t('missions.for')} {m.days} {t('missions.days')}
                 </p>
-                <p className="text-sm text-gold mt-1">
+                {showPoints && (<p className="text-sm text-gold mt-1">
                   +{m.bonus} {t('missions.bonus')}
-                </p>
+                </p>)}
                 <p className="text-xs text-muted-foreground italic mt-1">
                   {t('missions.accepted')}
                 </p>
@@ -317,7 +319,7 @@ export default function MissionsPage() {
       )}
 
       <CompletionCelebration
-        show={!!celebrate}
+        show={showPoints && !!celebrate}
         onDismiss={() => setCelebrate(null)}
         durationMs={3000}
       />

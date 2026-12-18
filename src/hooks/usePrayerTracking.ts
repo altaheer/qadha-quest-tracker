@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { QADHA_COUNT_LIMIT, QADHA_PRAYERS, readQadhaCounts } from '@/lib/qadhaCounts';
 import { getDateString } from '@/lib/date';
 import type {
   PrayerStatus,
@@ -163,13 +164,21 @@ export function usePrayerTracking(selectedDate?: Date) {
 
   const [streaks, setStreaks] = useState<PrayerStreaks>(() => {
     const stored = localStorage.getItem(STREAKS_KEY);
-    return stored ? JSON.parse(stored) : defaultStreaks;
+    return stored ? { ...defaultStreaks, ...JSON.parse(stored) } : defaultStreaks;
   });
 
   const combo = recalcComboFromHistory(history);
 
-  const prayers = history[dateKey]?.prayers || defaultDailyPrayers;
-  const sunnah = history[dateKey]?.sunnah || createDefaultSunnah();
+  const savedPrayers = history[dateKey]?.prayers;
+  const prayers: DailyPrayers = { ...defaultDailyPrayers };
+  for (const key of QADHA_PRAYERS) {
+    if (savedPrayers?.[key]?.status) prayers[key] = savedPrayers[key];
+  }
+  const savedSunnah = history[dateKey]?.sunnah;
+  const sunnah = createDefaultSunnah();
+  for (const key of QADHA_PRAYERS) {
+    if (Array.isArray(savedSunnah?.[key])) sunnah[key] = savedSunnah[key];
+  }
 
   useEffect(() => {
     localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
@@ -198,8 +207,8 @@ export function usePrayerTracking(selectedDate?: Date) {
 
   const updateQadhaCount = useCallback((prayer: keyof DailyPrayers, delta: number) => {
     const stored = localStorage.getItem(QADHA_KEY);
-    const qadhaCounts = stored ? JSON.parse(stored) : { fajr: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 };
-    qadhaCounts[prayer] = Math.max(0, qadhaCounts[prayer] + delta);
+    const qadhaCounts = readQadhaCounts(stored);
+    qadhaCounts[prayer] = Math.min(QADHA_COUNT_LIMIT, Math.max(0, qadhaCounts[prayer] + delta));
     localStorage.setItem(QADHA_KEY, JSON.stringify(qadhaCounts));
     window.dispatchEvent(new Event('qadha-updated'));
   }, []);

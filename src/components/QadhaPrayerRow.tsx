@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Minus, Plus } from 'lucide-react';
+import { Check, Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 /**
@@ -38,7 +38,7 @@ export function QadhaPrayerRow({
 
   const commit = () => {
     const parsed = parseInt(draft, 10);
-    if (!isNaN(parsed) && parsed >= 0) onSetCount(parsed);
+    if (Number.isSafeInteger(parsed) && parsed >= 0 && parsed <= 1_000_000) onSetCount(parsed);
     setEditing(false);
   };
 
@@ -65,18 +65,19 @@ export function QadhaPrayerRow({
           disabled={count === 0}
           aria-label={decrementLabel}
           className={cn(
-            'flex h-9 w-9 items-center justify-center rounded-full',
-            'text-primary transition-colors duration-base ease-brand',
-            'hover:bg-primary/[0.09] disabled:opacity-25 disabled:hover:bg-transparent',
+            'flex h-11 w-11 items-center justify-center rounded-full',
+            'bg-primary text-primary-foreground transition-colors duration-base ease-brand',
+            'hover:bg-primary/90 disabled:opacity-25',
           )}
         >
-          <Minus className="h-4 w-4" strokeWidth={2.25} />
+          <Check className="h-4 w-4" strokeWidth={2.25} />
         </button>
 
         {editing ? (
           <input
             ref={inputRef}
             type="text"
+            maxLength={7}
             inputMode="numeric"
             value={draft}
             onChange={(e) => {
@@ -113,7 +114,7 @@ export function QadhaPrayerRow({
           onClick={onIncrement}
           aria-label={incrementLabel}
           className={cn(
-            'flex h-9 w-9 items-center justify-center rounded-full',
+            'flex h-11 w-11 items-center justify-center rounded-full',
             'text-primary transition-colors duration-base ease-brand hover:bg-primary/[0.09]',
           )}
         >

@@ -25,14 +25,14 @@ const GROUPS: { difficulty: NafilahDifficulty; labelKey: string; icon: typeof Mo
 
 export function NafilahSection({ prayers, onToggle }: NafilahSectionProps) {
   const { t } = useTranslation();
-  const { showArabic } = useUserPrefs();
+  const { showArabic, showPoints } = useUserPrefs();
 
   return (
     <section className="pt-4">
       <SectionLabel>{t('nafilah.title')}</SectionLabel>
-      <p className="px-1 pb-3 text-[0.8125rem] leading-relaxed text-muted-foreground">
+      {showPoints && (<p className="px-1 pb-3 text-[0.8125rem] leading-relaxed text-muted-foreground">
         {t('nafilah.subtitle')}
-      </p>
+      </p>)}
 
       <div className="space-y-5">
         {GROUPS.map(({ difficulty, labelKey, icon: Icon, tone }) => {
@@ -84,14 +84,14 @@ export function NafilahSection({ prayers, onToggle }: NafilahSectionProps) {
                         <span className="text-muted-foreground/70"> · {prayer.rakaat}</span>
                       </p>
                     </div>
-                    <span
+                    {showPoints && (<span
                       className={cn(
                         'shrink-0 text-[0.8125rem] font-semibold tabular-nums',
                         prayer.completed ? 'text-primary' : 'text-muted-foreground/70',
                       )}
                     >
                       +{prayer.points}
-                    </span>
+                    </span>)}
                   </label>
                 ))}
               </Panel>

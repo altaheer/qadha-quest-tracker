@@ -1,3 +1,4 @@
+import { useUserPrefs } from '@/hooks/useUserPrefs';
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { getDateString } from '@/lib/date';
@@ -31,6 +32,7 @@ const prayerInfo: { key: keyof DailyPrayers; nameKey: any; arabicName: string }[
 
 export default function Prayers() {
   const { t } = useTranslation();
+  const { showPoints } = useUserPrefs();
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedDate, setSelectedDate] = useState(() => {
     const raw = searchParams.get('date');
@@ -118,7 +120,7 @@ export default function Prayers() {
   return (
     <Page>
      <div onTouchStart={swipe.onTouchStart} onTouchEnd={swipe.onTouchEnd}>
-      <CompletionCelebration show={celebrate} onDismiss={() => setCelebrate(false)} />
+      <CompletionCelebration show={showPoints && celebrate} onDismiss={() => setCelebrate(false)} />
       <JumpToTodayButton show={!isToday} onClick={() => setSelectedDate(new Date())} />
 
       <PageHeader title={t('prayers.title')} subtitle={t('prayers.subtitle')} />
@@ -139,13 +141,13 @@ export default function Prayers() {
 
       <OneTimeTooltip
         id="combo-intro"
-        show={combo >= 1}
+        show={showPoints && combo >= 1}
         title={t('combo.firstTimeTitle')}
         description={t('combo.firstTimeDesc')}
       />
 
       <AnimatePresence>
-        {combo >= 10 && (
+        {showPoints && combo >= 10 && (
           <motion.div
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}

@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import type { PrayerCounts } from '@/types';
+import { EMPTY_QADHA_COUNTS, QADHA_COUNT_LIMIT, readQadhaCounts, readQadhaGoal } from '@/lib/qadhaCounts';
 import { daysToClearDebt } from '@/lib/qadhaEstimate';
 
 export type { PrayerCounts };
@@ -7,24 +8,9 @@ export type { PrayerCounts };
 const STORAGE_KEY = 'qadha-prayer-counts';
 const GOAL_STORAGE_KEY = 'qadha-daily-goal';
 
-const defaultCounts: PrayerCounts = {
-  fajr: 0,
-  dhuhr: 0,
-  asr: 0,
-  maghrib: 0,
-  isha: 0,
-};
-
 export function useQadhaPrayers() {
-  const [counts, setCounts] = useState<PrayerCounts>(() => {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    return stored ? JSON.parse(stored) : defaultCounts;
-  });
-
-  const [dailyGoal, setDailyGoal] = useState<number>(() => {
-    const stored = localStorage.getItem(GOAL_STORAGE_KEY);
-    return stored ? parseInt(stored, 10) : 5;
-  });
+  const [counts, setCounts] = useState<PrayerCounts>(() => readQadhaCounts(localStorage.getItem(STORAGE_KEY)));
+  const [dailyGoal, setDailyGoal] = useState<number>(() => readQadhaGoal(localStorage.getItem(GOAL_STORAGE_KEY)));
 
   // Keep multiple hook instances (page + setup dialog) and other writers in sync.
   useEffect(() => {
@@ -34,17 +20,15 @@ export function useQadhaPrayers() {
       setCounts((prev) => {
         try {
           if (JSON.stringify(prev) === stored) return prev;
-          return JSON.parse(stored) as PrayerCounts;
+          return readQadhaCounts(stored);
         } catch {
           return prev;
         }
       });
       const goalStored = localStorage.getItem(GOAL_STORAGE_KEY);
       if (goalStored !== null) {
-        const n = parseInt(goalStored, 10);
-        if (!Number.isNaN(n)) {
-          setDailyGoal((prev) => (prev === n ? prev : n));
-        }
+        const n = readQadhaGoal(goalStored);
+        setDailyGoal((prev) => (prev === n ? prev : n));
       }
     };
 
@@ -70,7 +54,7 @@ export function useQadhaPrayers() {
 
   const increment = useCallback((prayer: keyof PrayerCounts) => {
     setCounts(prev => {
-      const next = prev[prayer] + 1;
+      const next = Math.min(QADHA_COUNT_LIMIT, prev[prayer] + 1);
       return { ...prev, [prayer]: next };
     });
   }, []);
@@ -84,7 +68,7 @@ export function useQadhaPrayers() {
 
   const setCount = useCallback((prayer: keyof PrayerCounts, count: number) => {
     setCounts(prev => {
-      const next = Math.max(0, count);
+      const next = Number.isSafeInteger(count) ? Math.min(QADHA_COUNT_LIMIT, Math.max(0, count)) : prev[prayer];
       return { ...prev, [prayer]: next };
     });
   }, []);
@@ -96,7 +80,7 @@ export function useQadhaPrayers() {
   }, []);
 
   const resetAll = useCallback(() => {
-    setCounts(defaultCounts);
+    setCounts(EMPTY_QADHA_COUNTS);
   }, []);
 
   const totalPrayers = Object.values(counts).reduce((sum, count) => sum + count, 0);

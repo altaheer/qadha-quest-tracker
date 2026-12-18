@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import { useCallback, useEffect, useState } from 'react';
 import { useUserPrefs } from '@/hooks/useUserPrefs';
 import { getDateString } from '@/lib/date';
@@ -8,7 +9,7 @@ const LAST_SHOWN_KEY = 'notifications-last-pending-shown';
 const PRAYER_KEYS: (keyof DailyPrayers)[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
 function supportsNotifications(): boolean {
-  return typeof window !== 'undefined' && 'Notification' in window;
+  return !Capacitor.isNativePlatform() && typeof window !== 'undefined' && 'Notification' in window;
 }
 
 function readPrayerHistory(): Record<string, { prayers?: DailyPrayers }> {

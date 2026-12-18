@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, Check, Minus, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { estimateQadha, type YearMonth } from '@/lib/qadhaEstimate';
+import { estimateQadha, type YearMonth, type CalendarDay } from '@/lib/qadhaEstimate';
 import { useTranslation } from '@/lib/i18n';
 import { localeFor } from '@/lib/date';
 import { cn } from '@/lib/utils';
@@ -22,6 +22,8 @@ interface Props {
   onApply: (perPrayer: number) => void;
   /** Shown as a quiet escape hatch for people who already know their numbers. */
   onManual?: () => void;
+  /** Returns to the preceding onboarding page from the first question. */
+  onBack?: () => void;
 }
 
 type Step = 'puberty' | 'started' | 'when' | 'result';
@@ -34,6 +36,10 @@ const MAX_MENSTRUAL_DAYS = 15;
 /** Nobody reaches puberty before this, and it bounds the year list sensibly. */
 const EARLIEST_AGE = 8;
 const OLDEST_PLAUSIBLE_AGE = 100;
+
+function formatCalendarDay({ year, month, day }: CalendarDay) {
+  return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
 
 function Question({ title, hint }: { title: string; hint?: string }) {
   return (
@@ -125,16 +131,19 @@ function MonthYearPicker({
   );
 }
 
-export function QadhaSetupFlow({ onApply, onManual }: Props) {
+export function QadhaSetupFlow({ onApply, onManual, onBack }: Props) {
   const { t, lang } = useTranslation();
   const [step, setStep] = useState<Step>('puberty');
   const [puberty, setPuberty] = useState<YearMonth | null>(null);
-  const [startedAt, setStartedAt] = useState<YearMonth | 'today' | null>(null);
+  const [startedAt, setStartedAt] = useState<CalendarDay | 'today' | null>(null);
   const [deductMenstrual, setDeductMenstrual] = useState(false);
   const [menstrualDays, setMenstrualDays] = useState(DEFAULT_MENSTRUAL_DAYS);
 
   const locale = localeFor(lang);
-  const thisYear = new Date().getFullYear();
+  const now = new Date();
+  const thisYear = now.getFullYear();
+  const today = formatCalendarDay({ year: thisYear, month: now.getMonth(), day: now.getDate() });
+  const firstPossibleStart = puberty ? formatCalendarDay({ ...puberty, day: 1 }) : undefined;
 
   // Month names come from Intl rather than the dictionary — every language
   // already knows how it writes "March".
@@ -165,6 +174,7 @@ export function QadhaSetupFlow({ onApply, onManual }: Props) {
     if (step === 'result') setStep(startedAt === 'today' ? 'started' : 'when');
     else if (step === 'when') setStep('started');
     else if (step === 'started') setStep('puberty');
+    else onBack?.();
   };
 
   const pickerProps = {
@@ -175,15 +185,17 @@ export function QadhaSetupFlow({ onApply, onManual }: Props) {
   };
 
   const pubertyComplete = puberty !== null;
-  const whenComplete = startedAt !== null && startedAt !== 'today';
+  const habitDate = startedAt && startedAt !== 'today' ? formatCalendarDay(startedAt) : '';
+  const whenComplete = !!habitDate && habitDate <= today &&
+    (!firstPossibleStart || habitDate >= firstPossibleStart);
 
   return (
     <div>
-      {step !== 'puberty' && (
+      {(step !== 'puberty' || onBack) && (
         <button
           type="button"
           onClick={back}
-          className="mb-3 -ms-1 inline-flex items-center gap-1.5 rounded-lg px-1 py-1 text-[0.8125rem] text-muted-foreground transition-colors duration-base ease-brand hover:text-foreground"
+          className="mb-3 -ms-1 inline-flex items-center gap-1.5 min-h-11 rounded-lg px-1 py-1 text-[0.8125rem] text-muted-foreground transition-colors duration-base ease-brand hover:text-foreground"
         >
           <ArrowLeft className="h-3.5 w-3.5 rtl:rotate-180" strokeWidth={2} />
           {t('common.back')}
@@ -256,10 +268,23 @@ export function QadhaSetupFlow({ onApply, onManual }: Props) {
           {step === 'when' && (
             <>
               <Question title={t('qadhaSetup.whenQ')} hint={t('qadhaSetup.whenHint')} />
-              <MonthYearPicker
-                value={startedAt === 'today' ? null : startedAt}
-                onChange={setStartedAt}
-                {...pickerProps}
+              <input
+                type="date"
+                aria-label={t('qadhaSetup.whenQ')}
+                value={habitDate}
+                min={firstPossibleStart}
+                max={today}
+                onChange={(e) => {
+                  const value = e.currentTarget.value;
+                  if (!e.currentTarget.validity.valid || !value || value > today ||
+                      (firstPossibleStart && value < firstPossibleStart)) {
+                    setStartedAt(null);
+                    return;
+                  }
+                  const [year, month, day] = value.split('-').map(Number);
+                  setStartedAt({ year, month: month - 1, day });
+                }}
+                className="min-w-0 w-full rounded-md border border-input bg-background px-3 py-2 text-base text-foreground"
               />
               <Button
                 size="lg"

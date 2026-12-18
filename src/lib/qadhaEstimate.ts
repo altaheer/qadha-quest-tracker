@@ -28,11 +28,15 @@ export interface YearMonth {
   month: number;
 }
 
+export interface CalendarDay extends YearMonth {
+  day: number;
+}
+
 export interface QadhaEstimateInput {
   /** When they reached accountability. */
   from: YearMonth;
   /** When they began praying regularly, or `'today'` if they are starting now. */
-  to: YearMonth | 'today';
+  to: YearMonth | CalendarDay | 'today';
   /** Days per month to exclude for menstruation. Omitted or 0 applies nothing. */
   menstrualDaysPerMonth?: number;
 }
@@ -58,15 +62,19 @@ const DAYS_PER_MONTH = 30.4375;
  * endpoint claims precision the answer does not have. Picking the 1st would bias
  * every estimate upward by half a month at each end.
  */
-function anchor(point: YearMonth | 'today'): Date {
-  if (point === 'today') return new Date();
-  return new Date(point.year, point.month, 15);
+function anchor(point: YearMonth | CalendarDay | 'today'): number {
+  // Normalize local calendar dates onto a neutral timeline for day counts.
+  if (point === 'today') {
+    const now = new Date();
+    return Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  }
+  return Date.UTC(point.year, point.month, 'day' in point ? point.day : 15);
 }
 
 export function estimateQadha(input: QadhaEstimateInput): QadhaEstimateResult {
   const { from, to, menstrualDaysPerMonth = 0 } = input;
 
-  const spanMs = anchor(to).getTime() - anchor(from).getTime();
+  const spanMs = anchor(to) - anchor(from);
   const days = Math.max(0, Math.round(spanMs / MS_PER_DAY));
 
   // Clamped so an implausible days-per-month can never drive the count negative.

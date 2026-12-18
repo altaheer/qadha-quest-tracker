@@ -1,16 +1,11 @@
 import { useMemo } from 'react';
+import { readQadhaCounts, readQadhaGoal } from '@/lib/qadhaCounts';
 import { getDateString } from '@/lib/date';
 import type { DailyPrayers, PrayerHistory, HabitsHistory, PrayerCounts as QadhaCounts, PrayerStatus } from '@/types';
-
-interface QadhaHistory {
-  date: string;
-  total: number;
-}
 
 const PRAYER_HISTORY_KEY = 'prayer-history';
 const HABITS_KEY = 'habits-tracking';
 const QADHA_KEY = 'qadha-prayer-counts';
-const QADHA_HISTORY_KEY = 'qadha-history';
 
 
 const getPrayerNames = (): (keyof DailyPrayers)[] => ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
@@ -39,7 +34,7 @@ export function useInsightsData() {
 
   const qadhaCounts: QadhaCounts = useMemo(() => {
     const stored = localStorage.getItem(QADHA_KEY);
-    return stored ? JSON.parse(stored) : { fajr: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 };
+    return readQadhaCounts(stored);
   }, []);
 
   // Current streak: consecutive days with all prayers on time
@@ -55,7 +50,7 @@ export function useInsightsData() {
       if (!dayData) break;
       
       const allOnTime = getPrayerNames().every(
-        prayer => dayData.prayers[prayer]?.status === 'ontime'
+        prayer => dayData.prayers?.[prayer]?.status === 'ontime'
       );
       
       if (!allOnTime) break;
@@ -81,7 +76,7 @@ export function useInsightsData() {
       
       let points = 0;
       getPrayerNames().forEach(prayer => {
-        const status = data.prayers[prayer]?.status;
+        const status = data.prayers?.[prayer]?.status;
         if (status === 'ontime') points += 10;
         else if (status === 'late') points += 6;
       });
@@ -123,7 +118,7 @@ export function useInsightsData() {
       if (dayData) {
         hasData = true;
         getPrayerNames().forEach(prayer => {
-          const status = dayData.prayers[prayer]?.status;
+          const status = dayData.prayers?.[prayer]?.status;
           if (status === 'ontime') points += 10;
           else if (status === 'late') points += 6;
         });
@@ -163,7 +158,7 @@ export function useInsightsData() {
         const dateKey = getDateString(date);
         const dayData = prayerHistory[dateKey];
         
-        const status = dayData?.prayers[prayer]?.status || 'pending';
+        const status = dayData?.prayers?.[prayer]?.status || 'pending';
         history.push(status);
         
         if (status !== 'pending') {
@@ -198,7 +193,7 @@ export function useInsightsData() {
       
       if (prayerData) {
         getPrayerNames().forEach(prayer => {
-          const status = prayerData.prayers[prayer]?.status;
+          const status = prayerData.prayers?.[prayer]?.status;
           if (status === 'ontime' || status === 'late') completedCount++;
         });
       }
@@ -225,7 +220,7 @@ export function useInsightsData() {
     
     Object.values(prayerHistory).forEach(data => {
       getPrayerNames().forEach(prayer => {
-        const status = data.prayers[prayer]?.status;
+        const status = data.prayers?.[prayer]?.status;
         if (status === 'ontime') onTime++;
         else if (status === 'late') late++;
         else if (status === 'missed') missed++;
@@ -253,7 +248,7 @@ export function useInsightsData() {
   // Calculate months to be debt-free based on daily goal
   const qadhaProjection = useMemo(() => {
     const stored = localStorage.getItem('qadha-daily-goal');
-    const dailyGoal = stored ? parseInt(stored, 10) : 5;
+    const dailyGoal = readQadhaGoal(stored);
     
     if (dailyGoal <= 0 || totalQadha <= 0) return null;
     
@@ -266,30 +261,6 @@ export function useInsightsData() {
     };
   }, [totalQadha]);
 
-  // Spiritual wheel data (simplified for now)
-  const spiritualWheel = useMemo(() => {
-    // Calculate average scores for each category
-    const prayerScore = prayerBalance.total > 0 
-      ? Math.round((prayerBalance.onTimePercent * 0.8 + prayerBalance.latePercent * 0.4) / 10) * 10
-      : 0;
-    
-    // Habit categories mapped to spiritual wheel
-    const habitScores = {
-      dhikr: 50, // Placeholder
-      quran: 30, // Placeholder  
-      sunnah: 40, // Placeholder
-      fasting: 20, // Placeholder
-    };
-    
-    return [
-      { category: 'Böner', value: prayerScore, fullMark: 100 },
-      { category: 'Koranen', value: habitScores.quran, fullMark: 100 },
-      { category: 'Dhikr', value: habitScores.dhikr, fullMark: 100 },
-      { category: 'Fasta', value: habitScores.fasting, fullMark: 100 },
-      { category: 'Sunnah', value: habitScores.sunnah, fullMark: 100 },
-    ];
-  }, [prayerBalance]);
-
   return {
     currentStreak,
     bestDay,
@@ -299,7 +270,6 @@ export function useInsightsData() {
     prayerBalance,
     totalQadha,
     qadhaProjection,
-    spiritualWheel,
     getPrayerDisplayName,
   };
 }

@@ -21,12 +21,13 @@ const PRAYERS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'] as const;
  */
 export function QadhaSetupDialog() {
   const { t, isRTL } = useTranslation();
-  const { setCount } = useQadhaPrayers();
+  const { setCount, totalPrayers } = useQadhaPrayers();
   const [open, setOpen] = useState(false);
   /** Remounts the flow on each open so it starts at the first question. */
   const [runId, setRunId] = useState(0);
 
   const handleApply = (perPrayer: number) => {
+    if (totalPrayers > 0 && !window.confirm(t('qadhaProgress.replacePlan'))) return;
     PRAYERS.forEach((p) => setCount(p, perPrayer));
     // Ensure siblings pick up the batch even if effects coalesce oddly.
     try {

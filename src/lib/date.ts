@@ -4,11 +4,8 @@
  * when storing day-keyed history entries.
  */
 
-export const getDateString = (date: Date): string => {
-  // Preserve previous behavior (ISO yyyy-mm-dd in UTC) for backward
-  // compatibility with already-stored localStorage history keys.
-  return date.toISOString().split('T')[0];
-};
+export const getDateString = (date: Date): string =>
+  [String(date.getFullYear()).padStart(4, '0'), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
 
 export const getTodayString = (): string => getDateString(new Date());
 

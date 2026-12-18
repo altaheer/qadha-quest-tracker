@@ -18,7 +18,7 @@ interface TimeBoundSectionProps {
  */
 export function TimeBoundSection({ selectedDate }: TimeBoundSectionProps) {
   const { t, lang } = useTranslation();
-  const { showArabic } = useUserPrefs();
+  const { showArabic, showPoints } = useUserPrefs();
   const {
     events,
     completedEvents,
@@ -105,14 +105,14 @@ export function TimeBoundSection({ selectedDate }: TimeBoundSectionProps) {
                         </span>
                       )}
                     </span>
-                    <span
+                    {showPoints && (<span
                       className={cn(
                         'shrink-0 text-[0.8125rem] font-semibold tabular-nums',
                         done ? 'text-primary' : 'text-muted-foreground/70',
                       )}
                     >
                       +{event.points}
-                    </span>
+                    </span>)}
                   </button>
                   <button
                     type="button"
