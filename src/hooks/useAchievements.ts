@@ -184,7 +184,7 @@ function computeStats(unlockedCountForMeta: number): AchievementStats {
     morningAdhkarTotal: habitDays('morning-adhkar'),
     sleepHabitsAnyDay,
     allSahabahOneDay,
-    movedUpFromEasy: habitsLevel !== 'easy',
+    movedUpFromEasy: ['medium', 'hard', 'sahabah'].includes(habitsLevel),
     switchedToSahabah: habitsLevel === 'sahabah',
     jumuahTotal,
     ayyamAlBeedComplete: ayyamMonths.size,

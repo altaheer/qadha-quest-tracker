@@ -261,3 +261,13 @@ it('does not overlay the qadha controls with quick actions', async () => {
   await screen.findByRole('button',{name:'Edit count · Fajr, 0'});
   expect(document.querySelector('button.quick-action-position, .quick-action-position')).toBeNull();
 });
+
+it('allows cancelling the unencrypted export before creating a download', async () => {
+  history.replaceState({}, '', '/settings');
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  const click = vi.spyOn(HTMLAnchorElement.prototype,'click').mockImplementation(() => {});
+  render(<App />);
+  fireEvent.click(await screen.findByRole('button',{name:'Export data'}));
+  expect(confirm).toHaveBeenCalledWith(expect.stringContaining('unencrypted'));
+  expect(click).not.toHaveBeenCalled();
+});

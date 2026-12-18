@@ -92,3 +92,9 @@ it('keeps custom habit selections, progress and level in sync across views', asy
   act(() => result.current[0].applyLevel('medium'));
   expect(result.current[1].getCompletedCount()).toBe(1);
 });
+
+it('uses the specific habit value in weekly insights', () => {
+  localStorage.setItem('habits-tracking', JSON.stringify({'2026-11-06':{'morning-adhkar':true}}));
+  const {result} = renderHook(useInsightsData);
+  expect(result.current.weeklyData.at(-1)?.points).toBe(5);
+});

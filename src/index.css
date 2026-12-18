@@ -306,7 +306,7 @@ html, body { overscroll-behavior-y: none; }
   overflow-wrap: anywhere;
 }
 .balance-controls { max-width: 100%; margin-inline-start: auto; }
-.balance-controls > :nth-child(2) { min-width: 0; overflow-wrap: anywhere; }
+.balance-controls > :nth-child(2) { min-width: 48px; overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }

@@ -1,3 +1,4 @@
+import { habitCategories } from './useHabitsTracking';
 import { useMemo } from 'react';
 import { getDateString, localeFor } from '@/lib/date';
 import { useStoredState } from '@/lib/localStore';
@@ -7,6 +8,7 @@ import { calculateDailyStreak, isOnTime, isPrayed } from '@/lib/prayerStats';
 import type { DailyPrayers, PrayerHistory, HabitsHistory, PrayerCounts as QadhaCounts, PrayerStatus } from '@/types';
 
 const PRAYER_HISTORY_KEY = 'prayer-history';
+const habitPoints = new Map(habitCategories.flatMap(c => c.habits.map(h => [h.id,h.points] as const)));
 const HABITS_KEY = 'habits-tracking';
 const QADHA_KEY = 'qadha-prayer-counts';
 const EMPTY_PRAYERS: PrayerHistory = {};
@@ -104,8 +106,8 @@ export function useInsightsData() {
 
       if (habitData) {
         hasData = true;
-        Object.values(habitData).forEach(completed => {
-          if (completed) points += 3; // Average habit points
+        Object.entries(habitData).forEach(([id,completed]) => {
+          if (completed) points += habitPoints.get(id) ?? 0;
         });
       }
 

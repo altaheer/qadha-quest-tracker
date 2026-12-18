@@ -39,7 +39,7 @@ Appen är inte riktad till barn under 13 år på ett sätt som kräver särskild
 
 Dina poster sparas tills du raderar dem. För att radera uppgifterna i appen, välj **Inställningar → Radera all data**, rensa **lagringen** (inte bara cacheminnet) i Android eller avinstallera appen.
 
-Du kan skapa en JSON-säkerhetskopia via Inställningar. Android visar en filväljare där du själv väljer var kopian sparas, även en molntjänst om du väljer en sådan plats. Filen kan innehålla din privata bönhistorik. En exporterad kopia raderas inte tillsammans med appen; radera den separat från platsen där du sparade den. Återställning ersätter din befintliga apphistorik.
+Du kan skapa en JSON-säkerhetskopia via Inställningar. Android visar en filväljare där du själv väljer var kopian sparas, även en molntjänst om du väljer en sådan plats. Filen är okrypterad. Alla som kan öppna den kan läsa din bönehistorik och dina vanor. Välj en lagringsplats som bara du har tillgång till. En exporterad kopia raderas inte tillsammans med appen; radera den separat från platsen där du sparade den. Återställning ersätter din befintliga apphistorik.
 
 ## Ändringar
 

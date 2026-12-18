@@ -10,6 +10,7 @@ import {
 
 export type { RestoreResult };
 
+const MAX_BACKUP_BYTES = 32 * 1024 * 1024;
 type ExportStatus = 'saved' | 'cancelled' | 'started';
 const nativeBackup = registerPlugin<{
   save(options: { filename: string; contents: string }): Promise<{ status: 'saved' | 'cancelled' }>;
@@ -19,6 +20,7 @@ export function useDataBackup() {
   const exportData = useCallback(async (): Promise<ExportStatus> => {
     const filename = backupFilename();
     const contents = JSON.stringify(createBackup(), null, 2);
+    if (new Blob([contents]).size > MAX_BACKUP_BYTES) return Promise.reject(new Error('Backup exceeds import limit'));
     if (Capacitor.getPlatform() === 'android') {
       return (await nativeBackup.save({ filename, contents })).status;
     }
@@ -38,7 +40,7 @@ export function useDataBackup() {
 
   const importData = useCallback((file: File, approve: (preview: BackupSummary) => boolean): Promise<RestoreResult> => {
     return new Promise((resolve) => {
-      if (!file.size || file.size > 32 * 1024 * 1024) return resolve({ status: 'invalid' });
+      if (!file.size || file.size > MAX_BACKUP_BYTES) return resolve({ status: 'invalid' });
       const reader = new FileReader();
       reader.onabort = () => resolve({ status: 'cancelled' });
       reader.onload = (e) => {
