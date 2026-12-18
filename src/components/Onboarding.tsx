@@ -65,7 +65,10 @@ export function Onboarding({ onComplete }: Props) {
   const [step, setStep] = useState(0);
   const [points, setPoints] = useState<boolean | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (scroller.current) scroller.current.scrollTop = 0; }, [step]);
+  useEffect(() => { if (scroller.current) {
+    scroller.current.scrollTop = 0;
+    scroller.current.focus();
+  } }, [step]);
   const [counts, setCounts] = useState<Record<string, string>>(() => {
     const existing = readQadhaCounts(localStorage.getItem('qadha-prayer-counts'));
     return Object.fromEntries(prayerKeys.map((key) => [key, existing[key] ? String(existing[key]) : '']));
@@ -105,8 +108,8 @@ export function Onboarding({ onComplete }: Props) {
   };
 
   return (
-    <div className="fixed inset-0 z-[200] bg-background flex flex-col">
-      <div ref={scroller} className="flex-1 overflow-y-auto px-6 pb-10 pt-10">
+    <div className="intro fixed inset-0 z-[200] bg-background flex flex-col">
+      <div ref={scroller} tabIndex={-1} role="region" aria-label={t('onboarding.step1Title') + ' ' + (step + 1) + '/' + STEPS.length} className="flex-1 overflow-y-auto px-6 pb-10 pt-10">
         <div className="mx-auto w-full max-w-md">
           <div className="flex justify-center gap-1.5 mb-8">
             {STEPS.map((i) => (
@@ -168,6 +171,13 @@ export function Onboarding({ onComplete }: Props) {
 
                 <Button size="lg" className="w-full" onClick={goNext}>
                   {t('common.next')}
+                </Button>
+                <Button variant="ghost" className="mt-2 w-full" onClick={() => {
+                  localStorage.setItem(ONBOARDING_KEY, '1');
+                  onComplete();
+                }}>
+                  {{ sv: 'Börja direkt – ställ in senare', en: 'Start now, set up later',
+                    tr: 'Şimdi başla, sonra ayarla', ar: 'ابدأ الآن واضبط الإعدادات لاحقًا' }[lang]}
                 </Button>
               </motion.div>
             )}

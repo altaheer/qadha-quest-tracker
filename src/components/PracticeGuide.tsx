@@ -68,7 +68,7 @@ export function PracticeGuide({ onClose }: { onClose: () => void }) {
         event.preventDefault();
         if (previousFocus.current?.isConnected && previousFocus.current !== document.body) previousFocus.current.focus();
         else {
-          const heading = document.querySelector<HTMLElement>('main h1');
+          const heading = document.querySelector<HTMLElement>('main h1') ?? document.querySelector<HTMLElement>('main');
           heading?.setAttribute('tabindex', '-1');
           heading?.focus();
         }

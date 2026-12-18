@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import {
   Home,
   Moon,
@@ -25,13 +25,13 @@ function TabContent({ icon: Icon, label, active }: { icon: LucideIcon; label: st
     <>
       <span
         className={cn(
-          'flex h-7 w-12 items-center justify-center rounded-full transition-colors duration-base ease-brand',
+          'flex h-7 w-12 max-w-full items-center justify-center rounded-full transition-colors duration-base ease-brand',
           active && 'bg-primary/[0.1]',
         )}
       >
         <Icon className="h-[1.15rem] w-[1.15rem]" strokeWidth={active ? 2.25 : 1.75} />
       </span>
-      <span className={cn('text-[0.6875rem] leading-none', active && 'font-medium')}>{label}</span>
+      <span className={cn('max-w-full text-center text-[0.75rem] leading-tight [overflow-wrap:anywhere]', active && 'font-medium')}>{label}</span>
     </>
   );
 }
@@ -41,6 +41,16 @@ export function BottomNav() {
   const [moreOpen, setMoreOpen] = useState(false);
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const bar = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const node = bar.current;
+    if (!node || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      document.documentElement.style.setProperty('--nav-height', node.offsetHeight + 'px');
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   const tabs = [
     { titleKey: 'nav.home' as const, url: '/', icon: Home },
@@ -60,13 +70,13 @@ export function BottomNav() {
 
   return (
     <>
-      <nav
+      <nav ref={bar}
         className="fixed inset-x-0 bottom-0 z-50 border-t border-border/60 bg-background/90 pb-safe backdrop-blur-xl md:hidden"
         aria-label={t('nav.more')}
       >
         <ul className="mx-auto flex max-w-lg items-stretch justify-around">
           {tabs.map((tab) => (
-            <li key={tab.url} className="flex-1">
+            <li key={tab.url} className="min-w-0 flex-1">
               <NavLink
                 to={tab.url}
                 end
@@ -83,7 +93,7 @@ export function BottomNav() {
               </NavLink>
             </li>
           ))}
-          <li className="flex-1">
+          <li className="min-w-0 flex-1">
             <button
               type="button"
               onClick={() => setMoreOpen(true)}

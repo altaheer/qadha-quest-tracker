@@ -33,7 +33,7 @@
     --secondary-foreground: 165 16% 22%;
 
     --muted: 40 18% 94%;
-    --muted-foreground: 165 8% 47%;
+    --muted-foreground: 165 10% 35%;
 
     /* Gold. Reserved for genuine highlights (streaks, achievements). */
     --accent: 36 44% 54%;
@@ -265,10 +265,10 @@
   .pl-safe { padding-left: env(safe-area-inset-left); }
   .pr-safe { padding-right: env(safe-area-inset-right); }
   .h-safe-bottom { height: env(safe-area-inset-bottom); }
-  .bottom-nav-offset { padding-bottom: calc(4.75rem + env(safe-area-inset-bottom)); }
+  .bottom-nav-offset { padding-bottom: calc(var(--nav-height, 5rem) + 1rem); }
 
   /* Apple HIG minimum touch target. */
-  .tap-target { min-height: 44px; min-width: 44px; }
+  .tap-target { min-height: 48px; min-width: 48px; }
 }
 
 /*
@@ -296,3 +296,17 @@ button:not(:disabled):active,
 }
 
 html, body { overscroll-behavior-y: none; }
+
+.quick-action-position { bottom: calc(var(--nav-height, 5rem) + .75rem); }
+.intro button, [role="dialog"] button:not([aria-label]), main button:not([role="switch"]) {
+  min-height: 48px;
+  min-width: 48px;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.balance-controls { max-width: 100%; margin-inline-start: auto; }
+.balance-controls > :nth-child(2) { min-width: 0; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}

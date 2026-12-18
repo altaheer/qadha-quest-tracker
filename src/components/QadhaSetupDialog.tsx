@@ -1,3 +1,4 @@
+import { QADHA_COUNT_LIMIT } from '@/lib/qadhaCounts';
 import { useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import {
@@ -20,15 +21,18 @@ const PRAYERS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'] as const;
  * for anyone who skipped it at the start, or who wants to redo the estimate.
  */
 export function QadhaSetupDialog({ onApplied }: { onApplied?: () => void }) {
-  const { t, isRTL } = useTranslation();
+  const { t, isRTL, lang } = useTranslation();
   const { totalPrayers } = useQadhaPrayers();
   const [open, setOpen] = useState(false);
   /** Remounts the flow on each open so it starts at the first question. */
   const [runId, setRunId] = useState(0);
 
-  const handleApply = (perPrayer: number) => {
+  const [draft, setDraft] = useState<string[] | null>(null);
+  const valid = draft?.every(n => /^\d+$/.test(n) && Number(n) <= QADHA_COUNT_LIMIT);
+  const handleApply = () => {
+    if (!draft || !valid) return;
     if (totalPrayers > 0 && !window.confirm(t('qadhaProgress.replacePlan'))) return;
-    const next = Object.fromEntries(PRAYERS.map((p) => [p, perPrayer]));
+    const next = Object.fromEntries(PRAYERS.map((p,i) => [p, Number(draft[i])]));
     localStorage.setItem('qadha-prayer-counts', JSON.stringify(next));
     window.dispatchEvent(new Event('qadha-updated'));
     onApplied?.();
@@ -39,6 +43,7 @@ export function QadhaSetupDialog({ onApplied }: { onApplied?: () => void }) {
     <Dialog
       open={open}
       onOpenChange={(next) => {
+        setDraft(null);
         setOpen(next);
         if (next) setRunId((n) => n + 1);
       }}
@@ -55,7 +60,20 @@ export function QadhaSetupDialog({ onApplied }: { onApplied?: () => void }) {
           <DialogDescription className="text-start">{t('qadhaSetup.intro')}</DialogDescription>
         </DialogHeader>
 
-        <QadhaSetupFlow key={runId} onApply={handleApply} />
+        {draft ? <div className="space-y-3">
+          <p className="text-sm">{{sv:'Kontrollera och justera antalet per bön.',en:'Review and adjust each prayer count.',tr:'Her namazın sayısını kontrol edip düzenle.',ar:'راجع عدد كل صلاة وعدّله.'}[lang]}</p>
+          {PRAYERS.map((key,i) => <label key={key} className="flex flex-wrap items-center justify-between gap-2">
+            {t(`prayerNames.${key}` as never)}
+            <input autoFocus={i === 0} className="min-h-12 w-32 rounded-lg bg-secondary px-3" inputMode="numeric"
+              maxLength={7} value={draft[i]} onChange={event => {
+                const value = event.target.value;
+                if (/^\d*$/.test(value) && Number(value) <= QADHA_COUNT_LIMIT)
+                  setDraft(draft.map((old,j) => i === j ? value : old));
+              }} />
+          </label>)}
+          <Button className="w-full" disabled={!valid} onClick={handleApply}>{t('common.save')}</Button>
+          <Button variant="ghost" className="w-full" onClick={() => setDraft(null)}>{t('common.back')}</Button>
+        </div> : <QadhaSetupFlow key={runId} onApply={n => setDraft(PRAYERS.map(() => String(n)))} />}
       </DialogContent>
     </Dialog>
   );

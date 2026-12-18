@@ -17,6 +17,7 @@ export function QadhaPrayerRow({
   onSetCount,
   decrementLabel,
   incrementLabel,
+  editLabel,
 }: {
   name: string;
   arabicName: string;
@@ -27,6 +28,7 @@ export function QadhaPrayerRow({
   onSetCount: (count: number) => void;
   decrementLabel: string;
   incrementLabel: string;
+  editLabel: string;
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(String(count));
@@ -48,24 +50,24 @@ export function QadhaPrayerRow({
   };
 
   return (
-    <div className="flex items-center gap-3 px-4 py-3">
-      <div className="min-w-0 flex-1">
-        <p className="truncate font-display text-[0.9375rem] font-medium text-foreground">{name}</p>
+    <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+      <div className="min-w-[5rem] flex-1">
+        <p className="[overflow-wrap:anywhere] font-display text-[0.9375rem] font-medium text-foreground">{name}</p>
         {showArabic && (
-          <p className="truncate text-[0.8125rem] leading-snug text-muted-foreground" dir="rtl">
+          <p className="[overflow-wrap:anywhere] text-[0.8125rem] leading-snug text-muted-foreground" dir="rtl">
             {arabicName}
           </p>
         )}
       </div>
 
-      <div className="flex items-center gap-1">
+      <div className="balance-controls flex items-center gap-1">
         <button
           type="button"
           onClick={onDecrement}
           disabled={count === 0}
           aria-label={decrementLabel}
           className={cn(
-            'flex h-11 w-11 items-center justify-center rounded-full',
+            'flex h-12 w-12 items-center justify-center rounded-full',
             'bg-primary text-primary-foreground transition-colors duration-base ease-brand',
             'hover:bg-primary/90 disabled:opacity-25',
           )}
@@ -90,7 +92,7 @@ export function QadhaPrayerRow({
             }}
             aria-label={name}
             className={cn(
-              'w-[4.5rem] rounded-lg bg-secondary px-1 py-1 text-center',
+              'min-h-12 w-[5.5rem] rounded-lg bg-secondary px-1 py-1 text-center',
               'font-display text-xl font-semibold tabular-nums text-foreground',
               'outline-none ring-2 ring-primary/40',
             )}
@@ -98,11 +100,11 @@ export function QadhaPrayerRow({
         ) : (
           <button
             type="button"
-            onClick={startEditing}
+            aria-label={editLabel + ' · ' + name + ', ' + count} onClick={startEditing}
             className={cn(
-              'w-[4.5rem] rounded-lg py-1 text-center font-display text-xl font-semibold tabular-nums',
+              'min-h-12 w-[5.5rem] rounded-lg py-1 text-center font-display text-xl font-semibold tabular-nums',
               'transition-colors duration-base ease-brand hover:bg-secondary/70',
-              count === 0 ? 'text-muted-foreground/40' : 'text-foreground',
+              count === 0 ? 'text-muted-foreground' : 'text-foreground',
             )}
           >
             {count}
@@ -114,7 +116,7 @@ export function QadhaPrayerRow({
           onClick={onIncrement}
           aria-label={incrementLabel}
           className={cn(
-            'flex h-11 w-11 items-center justify-center rounded-full',
+            'flex h-12 w-12 items-center justify-center rounded-full',
             'text-primary transition-colors duration-base ease-brand hover:bg-primary/[0.09]',
           )}
         >

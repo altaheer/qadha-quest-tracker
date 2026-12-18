@@ -85,9 +85,9 @@ const App = () => {
         <Sonner />
         <BrowserRouter>
           {showOnboarding && <Onboarding onComplete={finishOnboarding} />}
-          <Layout>
+          {!showOnboarding && <Layout>
             <AnimatedRoutes onPractice={() => setShowPractice(true)} />
-          </Layout>
+          </Layout>}
           {showPractice && <PracticeGuide onClose={() => setShowPractice(false)} />}
         </BrowserRouter>
       </TooltipProvider>

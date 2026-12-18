@@ -96,10 +96,7 @@ export function useLocalNotifications() {
         if (pending > 0 && last !== today) {
           try {
             new Notification('Ibadah', {
-              body:
-                pending === 1
-                  ? '1 prayer still unmarked today.'
-                  : `${pending} prayers still unmarked today.`,
+              body: ({sv:'Din påminnelse', tr:'Hatırlatıcınız', ar:'تذكيرك', en:'Your reminder'} as Record<string,string>)[document.documentElement.lang] ?? 'Your reminder',
               tag: 'ibadah-pending-prayers',
             });
             localStorage.setItem(LAST_SHOWN_KEY, today);

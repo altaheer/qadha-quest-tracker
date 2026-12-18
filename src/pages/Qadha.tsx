@@ -124,7 +124,10 @@ export default function Qadha({ last, setLast }: { last: UndoPrayer; setLast: (a
           <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted" aria-hidden="true">
             <div className="h-full rounded-full bg-primary motion-safe:transition-all" style={{ width: `${Math.min(done / dailyGoal, 1) * 100}%` }} />
           </div>
-          {canUndo && <button type="button" className="mt-2 min-h-11 text-sm font-medium text-primary underline" onClick={undo}>{t('qadhaProgress.undo')}</button>}
+          {canUndo && last && <p role="status" className="mt-2 text-sm font-medium">
+            ✓ {t(`prayerNames.${last.prayer}` as never)} · {last.remaining} {t('home.remaining')}
+          </p>}
+          {canUndo && <button type="button" className="mt-2 min-h-12 text-sm font-medium text-primary underline" onClick={undo}>{t('qadhaProgress.undo')}</button>}
         </Panel>
       )}
 
@@ -188,6 +191,7 @@ export default function Qadha({ last, setLast }: { last: UndoPrayer; setLast: (a
           return (
             <QadhaPrayerRow
               key={prayer.key}
+              editLabel={{ sv: 'Ändra antal', en: 'Edit count', tr: 'Sayıyı değiştir', ar: 'تعديل العدد' }[lang]}
               name={name}
               arabicName={prayer.arabicName}
               showArabic={showArabic}

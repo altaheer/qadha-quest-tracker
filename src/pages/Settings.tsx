@@ -29,6 +29,12 @@ export default function Settings({ onPractice }: { onPractice: () => void }) {
 
   const handleExport = async () => {
     if (exportingRef.current) return;
+    if (!window.confirm({
+      sv: 'Kopian innehåller privat historik i klartext. Den som kan öppna filen kan läsa den. Spara den på en privat plats. Fortsätta?',
+      en: 'Your backup is unencrypted. Anyone who opens the file can read your history. Save it somewhere private. Continue?',
+      tr: 'Yedek şifrelenmez. Dosyayı açabilen herkes geçmişinizi okuyabilir. Özel bir konuma kaydedin. Devam edilsin mi?',
+      ar: 'النسخة غير مشفرة. يمكن لأي شخص يفتح الملف قراءة سجلك. احفظها في مكان خاص. هل تريد المتابعة؟',
+    }[lang])) return;
     exportingRef.current = true;
     setExporting(true);
     try {

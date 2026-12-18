@@ -12,7 +12,7 @@ export function QuickActionsFAB() {
   const [open, setOpen] = useState(false);
   const [visible, setVisible] = useState(true);
   const navigate = useNavigate();
-  const { markPrayer } = usePrayerTracking();
+  const { markPrayer, prayers } = usePrayerTracking();
 
   useEffect(() => {
     let lastY = window.scrollY;
@@ -30,13 +30,13 @@ export function QuickActionsFAB() {
     { label: t('fab.markFajr'), icon: Moon, onClick: () => { markPrayer('fajr', 'ontime'); haptics.medium(); setOpen(false); } },
     { label: t('fab.addQadha'), icon: RotateCcw, onClick: () => { setOpen(false); navigate('/qadha'); } },
     { label: t('fab.logHabit'), icon: BookOpen, onClick: () => { setOpen(false); navigate('/habits'); } },
-  ];
+  ].filter(action => action.icon !== Moon || prayers.fajr.status === 'pending');
 
   return (
     <div
       className={cn(
         'fixed right-4 z-40 md:hidden transition-all duration-300',
-        'bottom-[calc(4.5rem+env(safe-area-inset-bottom)+0.75rem)]',
+        'quick-action-position',
         visible ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0 pointer-events-none'
       )}
     >
@@ -67,7 +67,7 @@ export function QuickActionsFAB() {
       <button
         onClick={() => { haptics.light(); setOpen((v) => !v); }}
         className="w-14 h-14 rounded-full gradient-primary text-primary-foreground shadow-elevated flex items-center justify-center"
-        aria-label={t('fab.quickActions')}
+        aria-expanded={open} aria-label={t('fab.quickActions')}
       >
         {open ? <X className="h-6 w-6" /> : <Plus className="h-6 w-6" />}
       </button>

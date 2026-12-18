@@ -77,3 +77,18 @@ it('rejects future dates and distinguishes five missed from five prayed', () => 
   expect(result.current.q.totalPrayers).toBe(4);
   expect(result.current.now.getCompletedCount()).toBe(1);
 });
+
+it('keeps custom habit selections, progress and level in sync across views', async () => {
+  const { useHabitsTracking, levelHabitCount } = await import('./useHabitsTracking');
+  const { result } = renderHook(() => [useHabitsTracking(),useHabitsTracking()]);
+  expect(result.current[0].getActiveCount()).toBe(levelHabitCount('easy'));
+  act(() => result.current[0].togglePause('sleep-mulk'));
+  expect(result.current[1].level).toBe('custom');
+  expect(result.current[1].getActiveCount()).toBe(levelHabitCount('easy')+1);
+  act(() => result.current[1].toggleHabit('sleep-mulk'));
+  expect(result.current[0].getCompletedCount()).toBe(1);
+  act(() => result.current[0].applyLevel('easy'));
+  expect(result.current[1].getCompletedCount()).toBe(0);
+  act(() => result.current[0].applyLevel('medium'));
+  expect(result.current[1].getCompletedCount()).toBe(1);
+});

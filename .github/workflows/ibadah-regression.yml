@@ -1,7 +1,7 @@
 name: Ibadah regression tests
 on:
   push:
-    branches: [fix/ibadah-steps-2-3]
+    branches: [improve/ibadah-ux-privacy]
 permissions:
   contents: read
 jobs:
@@ -24,3 +24,10 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm test
       - run: npm run build:android
+      - run: node scripts/mobile-check.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ibadah-Test-5
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7

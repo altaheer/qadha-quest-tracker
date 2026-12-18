@@ -38,7 +38,9 @@ export function useDataBackup() {
 
   const importData = useCallback((file: File, approve: (preview: BackupSummary) => boolean): Promise<RestoreResult> => {
     return new Promise((resolve) => {
+      if (!file.size || file.size > 32 * 1024 * 1024) return resolve({ status: 'invalid' });
       const reader = new FileReader();
+      reader.onabort = () => resolve({ status: 'cancelled' });
       reader.onload = (e) => {
         try { resolve(restoreBackup(String(e.target?.result ?? ''), approve)); }
         catch { resolve({ status: 'unreadable' }); }

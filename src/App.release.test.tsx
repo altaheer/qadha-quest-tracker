@@ -243,3 +243,21 @@ it('keeps history when the second confirmation is declined', async () => {
   await waitFor(() => expect(confirm).toHaveBeenCalledTimes(2));
   expect(localStorage.getItem('prayer-history')).toBe(old);
 });
+
+it('keeps the app behind onboarding unmounted and preserves settings on quick start', async () => {
+  localStorage.removeItem('onboarding-complete');
+  localStorage.setItem('habits-level','hard');
+  localStorage.setItem('qadha-prayer-counts','{"fajr":14}');
+  render(<App />);
+  expect(document.querySelector('main')).toBeNull();
+  fireEvent.click(await screen.findByRole('button',{name:'Start now, set up later'}));
+  await screen.findByRole('dialog',{name:'Practise before you start'});
+  expect(localStorage.getItem('habits-level')).toBe('hard');
+  expect(localStorage.getItem('qadha-prayer-counts')).toBe('{"fajr":14}');
+});
+
+it('does not overlay the qadha controls with quick actions', async () => {
+  render(<App />);
+  await screen.findByRole('button',{name:'Edit count · Fajr, 0'});
+  expect(document.querySelector('button.quick-action-position, .quick-action-position')).toBeNull();
+});

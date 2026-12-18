@@ -28,7 +28,7 @@ function InfoButton({ id }: { id: string }) {
       <PopoverTrigger asChild>
         <button
           onClick={(e) => { e.stopPropagation(); haptics.light(); }}
-          className="p-1.5 rounded-lg text-muted-foreground/60 hover:text-foreground hover:bg-muted/70 transition-colors"
+          className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/70 transition-colors"
           aria-label="Info"
         >
           <Info className="h-4 w-4" />
@@ -42,7 +42,7 @@ function InfoButton({ id }: { id: string }) {
 }
 
 export default function Habits() {
-  const { t, tHabit, tHabitCategory } = useTranslation();
+  const { t, tHabit, tHabitCategory, lang } = useTranslation();
   const { showArabic, showPoints } = useUserPrefs();
   const {
     completedHabits,
@@ -60,6 +60,12 @@ export default function Habits() {
     Object.fromEntries(habitCategories.map(c => [c.id, true]))
   );
 
+  const guidance = {
+    sv: ['Välj en nivå som passar din vardag. Siffran visar antal vanor. Pausa eller aktivera en vana för att skapa ett eget urval.', 'Knyt en vana till något du redan gör, till exempel efter Fajr. Missade du i går? Fortsätt i dag.', 'Byta ut ditt eget urval? Din historik sparas.'],
+    en: ['Choose a level that fits your day. The number shows how many habits it includes. Pause or activate a habit to customise your selection.', 'Link a habit to a daily routine, like finishing Fajr. Missed yesterday? Start again today.', 'Replace your custom selection? Your history will be kept.'],
+    tr: ['Gününe uygun bir seviye seç. Sayılar alışkanlık sayısını gösterir. Bir alışkanlığı durdurarak veya açarak kendi listeni oluştur.', 'Bir alışkanlığı sabah namazı gibi günlük bir rutine bağla. Dün yapamadıysan bugün devam et.', 'Kendi listen değiştirilsin mi? Geçmişin korunacak.'],
+    ar: ['اختر مستوى يناسب يومك. يشير الرقم إلى عدد العادات. أوقف عادة أو فعّلها لتخصيص قائمتك.', 'اربط العادة بروتين يومي مثل صلاة الفجر. إذا فاتك يوم فتابع اليوم.', 'هل تريد استبدال قائمتك المخصصة؟ سيبقى سجلك محفوظًا.'],
+  }[lang];
   const levels: HabitLevel[] = ['easy', 'medium', 'hard', 'sahabah', 'custom'];
 
   return (
@@ -85,24 +91,29 @@ export default function Habits() {
           {t('habits.selectLevel')}
         </span>
       </SectionLabel>
+      <p className="mb-3 text-sm leading-relaxed text-muted-foreground">{guidance[0]}</p>
       <div className="flex flex-wrap gap-2">
         {levels.map((key) => (
           <button
             key={key}
             type="button"
             aria-pressed={level === key}
-            onClick={() => applyLevel(key)}
+            onClick={() => {
+              if (key === level) return;
+              if (level !== 'custom' || window.confirm(guidance[2])) applyLevel(key);
+            }}
             className={cn(
               'rounded-full px-3.5 py-2 text-[0.8125rem] font-medium transition-colors duration-base ease-brand',
               level === key ? SELECTED_LEVEL : 'bg-secondary text-muted-foreground hover:bg-secondary/70',
             )}
           >
             {t(`habits.${key}` as never)}
-            <span className="ms-1.5 tabular-nums opacity-60">{levelHabitCount(key)}</span>
+            <span className="ms-1.5 tabular-nums ">{key === 'custom' || key === level ? getActiveCount() : levelHabitCount(key)}</span>
           </button>
         ))}
       </div>
 
+      <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{guidance[1]}</p>
       <div className="mt-5 space-y-3">
         {habitCategories.filter(c => c.id !== 'misc' || level === 'custom').map((category) => {
           const IconComponent = iconMap[category.icon] || Sun;
@@ -141,7 +152,7 @@ export default function Habits() {
                         completedHabits.has(habit.id) ? 'bg-primary/10' : 'hover:bg-muted/50'
                       }`}
                     >
-                      <button onClick={() => { haptics.light(); toggleHabit(habit.id); }} className="flex-1 flex items-center gap-3 text-left">
+                      <button aria-pressed={completedHabits.has(habit.id)} onClick={() => { haptics.light(); toggleHabit(habit.id); }} className="min-w-0 flex-1 flex items-center gap-2 text-start">
                         <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${
                           completedHabits.has(habit.id) ? 'bg-primary border-primary' : 'border-muted-foreground/30'
                         }`}>
@@ -167,7 +178,7 @@ export default function Habits() {
                       <button
                         onClick={() => togglePause(habit.id)}
                         className="p-1.5 rounded-lg hover:bg-muted/70 text-muted-foreground hover:text-foreground transition-colors"
-                        title={t('habits.pauseHint')}
+                        aria-label={t('habits.pauseHint') + ' ' + tHabit(habit.id)}
                       >
                         <Pause className="h-4 w-4" />
                       </button>
@@ -178,7 +189,7 @@ export default function Habits() {
                     <div className="mt-2 pt-2 border-t border-border/30">
                       <p className="text-xs text-muted-foreground px-3 mb-1">{t('habits.paused')}</p>
                       {pausedHabitsInCategory.map((habit) => (
-                        <div key={habit.id} className="flex items-center gap-1 p-3 rounded-xl opacity-50">
+                        <div key={habit.id} className="flex items-center gap-1 p-3 rounded-xl">
                           <div className="flex-1 flex items-center gap-3">
                             <div className="w-5 h-5 rounded-full border-2 border-dashed border-muted-foreground/30" />
                             <div className="flex-1">
@@ -190,7 +201,7 @@ export default function Habits() {
                           <button
                             onClick={() => togglePause(habit.id)}
                             className="p-1.5 rounded-lg hover:bg-muted/70 text-muted-foreground hover:text-primary transition-colors"
-                            title={t('habits.activateHint')}
+                            aria-label={t('habits.activateHint') + ' ' + tHabit(habit.id)}
                           >
                             <Play className="h-4 w-4" />
                           </button>

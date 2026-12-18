@@ -138,7 +138,7 @@ export function DailyPrayerCard({
               aria-pressed={active}
               onClick={() => handleMark(option.status)}
               className={cn(
-                'flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-2',
+                'flex min-h-12 items-center justify-center gap-1.5 rounded-xl border px-2',
                 'text-[0.8125rem] font-medium transition-colors duration-base ease-brand',
                 active
                   ? option.selected
@@ -146,7 +146,7 @@ export function DailyPrayerCard({
               )}
             >
               <option.icon className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
-              <span className="truncate">{t(option.labelKey as never)}</span>
+              <span className="min-w-0 [overflow-wrap:anywhere]">{t(option.labelKey as never)}</span>
             </button>
           );
         })}

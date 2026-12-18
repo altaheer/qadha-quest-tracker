@@ -19,7 +19,7 @@ interface LayoutProps {
  */
 export function Layout({ children }: LayoutProps) {
   const { pathname } = useLocation();
-  const hideFab = pathname.startsWith('/settings') || pathname.startsWith('/guide');
+  const hideFab = pathname.startsWith('/qadha') || pathname.startsWith('/settings') || pathname.startsWith('/guide');
   // Keep the local reminder scheduler alive while the shell is mounted.
   useLocalNotifications();
 

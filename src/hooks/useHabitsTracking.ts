@@ -1,4 +1,6 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useCallback, useMemo, useSyncExternalStore } from 'react';
+import { useStoredState, writeStorage } from '@/lib/localStore';
+import { useLocalDay } from './useLocalDay';
 import { getDateString } from '@/lib/date';
 import type {
   Habit,
@@ -162,59 +164,29 @@ export function levelHabitCount(level: HabitLevel) {
 
 
 
+function subscribe(refresh: () => void) {
+  const events = ['storage', 'app-storage-changed', 'habits-tracking-updated'];
+  events.forEach(event => window.addEventListener(event, refresh));
+  return () => events.forEach(event => window.removeEventListener(event, refresh));
+}
+
+const emptyHistory: HabitsHistory = {};
+const noPauses: string[] = [];
+
 export function useHabitsTracking(selectedDate?: Date) {
-  const today = new Date();
-  const currentDate = selectedDate || today;
-  const dateKey = getDateString(currentDate);
-
-  // Completion history
-  const [history, setHistory] = useState<HabitsHistory>(() => {
-    const stored = localStorage.getItem(HABITS_KEY);
-    return stored ? JSON.parse(stored) : {};
-  });
-
-  // Paused habits (persisted separately, not date-dependent)
-  const [pausedHabits, setPausedHabits] = useState<Set<string>>(() => {
-    const stored = localStorage.getItem(PAUSED_KEY);
-    return stored ? new Set(JSON.parse(stored)) : new Set();
-  });
-
-  // Selected level
-  const [level, setLevel] = useState<HabitLevel>(() => {
-    const stored = localStorage.getItem(LEVEL_KEY);
-    return (stored as HabitLevel) || 'easy';
-  });
-
-  // Persist history
-  useEffect(() => {
-    localStorage.setItem(HABITS_KEY, JSON.stringify(history));
-  }, [history]);
-
-  // Persist paused habits
-  useEffect(() => {
-    localStorage.setItem(PAUSED_KEY, JSON.stringify(Array.from(pausedHabits)));
-  }, [pausedHabits]);
-
-  // Persist level
-  useEffect(() => {
-    localStorage.setItem(LEVEL_KEY, level);
-  }, [level]);
-
-  // Refresh from localStorage when cloud sync (or another tab) updates it
-  useEffect(() => {
-    const refresh = () => {
-      const stored = localStorage.getItem(HABITS_KEY);
-      if (stored) {
-        try { setHistory(JSON.parse(stored)); } catch { /* ignore */ }
-      }
-    };
-    window.addEventListener('habits-tracking-updated', refresh);
-    window.addEventListener('storage', refresh);
-    return () => {
-      window.removeEventListener('habits-tracking-updated', refresh);
-      window.removeEventListener('storage', refresh);
-    };
-  }, []);
+  const today = useLocalDay();
+  const dateKey = selectedDate ? getDateString(selectedDate) : today;
+  const [history, setHistory] = useStoredState<HabitsHistory>(HABITS_KEY, emptyHistory);
+  const [paused] = useStoredState<string[]>(PAUSED_KEY, noPauses);
+  const stored = useSyncExternalStore(subscribe, () => localStorage.getItem(LEVEL_KEY));
+  const level: HabitLevel = stored && Object.hasOwn(levelHabits, stored) ? stored as HabitLevel : 'easy';
+  const pausedHabits = useMemo(() => {
+    const ids = new Set(paused);
+    if (level !== 'custom') {
+      for (const id of allHabitIds) if (!levelHabits[level].includes(id)) ids.add(id);
+    }
+    return ids;
+  }, [paused, level]);
 
   // Get today's completions
   const completedHabits = new Set(
@@ -225,53 +197,27 @@ export function useHabitsTracking(selectedDate?: Date) {
 
   // Toggle habit completion
   const toggleHabit = useCallback((habitId: string) => {
-    let nextDone = false;
-    setHistory(prev => {
-      const dayData = prev[dateKey] || {};
-      nextDone = !dayData[habitId];
-      return {
-        ...prev,
-        [dateKey]: {
-          ...dayData,
-          [habitId]: nextDone,
-        }
-      };
-    });
-  }, [dateKey]);
+    if (dateKey > getDateString(new Date())) return;
+    setHistory(prev => ({
+      ...prev, [dateKey]: { ...prev[dateKey], [habitId]: !prev[dateKey]?.[habitId] },
+    }));
+  }, [dateKey, setHistory]);
 
-  // Toggle pause state
-  const togglePause = useCallback((habitId: string) => {
-    setPausedHabits(prev => {
-      const next = new Set(prev);
-      if (next.has(habitId)) {
-        next.delete(habitId);
-      } else {
-        next.add(habitId);
-      }
-      return next;
-    });
-  }, []);
+  const saveSelection = (next: HabitLevel, ids: Set<string>) => writeStorage({
+    [LEVEL_KEY]: next, [PAUSED_KEY]: JSON.stringify(Array.from(ids)),
+  });
 
-  // Apply level template (sets paused state based on level)
-  const applyLevel = useCallback((newLevel: HabitLevel) => {
-    setLevel(newLevel);
-    
-    if (newLevel === 'custom') {
-      // Custom mode: don't change any pause states
-      return;
-    }
+  const togglePause = useCallback((id: string) => {
+    const next = new Set(pausedHabits);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    saveSelection('custom', next);
+  }, [pausedHabits]);
 
-    const activeHabits = new Set(levelHabits[newLevel]);
-    const newPaused = new Set<string>();
-    
-    allHabitIds.forEach(id => {
-      if (!activeHabits.has(id)) {
-        newPaused.add(id);
-      }
-    });
-    
-    setPausedHabits(newPaused);
-  }, []);
+  const applyLevel = useCallback((next: HabitLevel) => {
+    saveSelection(next, next === 'custom' ? pausedHabits :
+      new Set(allHabitIds.filter(id => !levelHabits[next].includes(id))));
+  }, [pausedHabits]);
 
   // Helper: only habits considered "tracked" given the current level
   const isTracked = useCallback((id: string) => {
