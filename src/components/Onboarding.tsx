@@ -6,10 +6,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useTranslation, languageLabels, Language, type TKey } from '@/lib/i18n';
 import { QADHA_COUNT_LIMIT, readQadhaCounts } from '@/lib/qadhaCounts';
-import { useQadhaPrayers } from '@/hooks/useQadhaPrayers';
 import { useHabitsTracking, levelHabitCount } from '@/hooks/useHabitsTracking';
 import { useUserPrefs } from '@/hooks/useUserPrefs';
-import { Switch } from '@/components/ui/switch';
 import { QadhaSetupFlow } from '@/components/QadhaSetupFlow';
 import { cn } from '@/lib/utils';
 
@@ -75,9 +73,8 @@ export function Onboarding({ onComplete }: Props) {
   const [skipBalances, setSkipBalances] = useState(false);
   /** False while the guided flow is running; true once there are numbers to show. */
   const [manualEntry, setManualEntry] = useState(false);
-  const { setCount } = useQadhaPrayers();
   const { applyLevel } = useHabitsTracking();
-  const { autoMarkMissed, setAutoMarkMissed, autoMarkMissedTime, setAutoMarkMissedTime, setShowPoints } = useUserPrefs();
+  const { setShowPoints } = useUserPrefs();
 
   const finish = (level: Level) => {
     // Write directly to localStorage so values persist even though this
@@ -87,7 +84,6 @@ export function Onboarding({ onComplete }: Props) {
       prayerKeys.forEach((k) => {
         const n = Number(counts[k]);
         parsed[k] = Number.isSafeInteger(n) && n > 0 ? Math.min(n, QADHA_COUNT_LIMIT) : 0;
-        setCount(k, parsed[k]);
       });
       try {
         localStorage.setItem('qadha-prayer-counts', JSON.stringify(parsed));
@@ -280,30 +276,7 @@ export function Onboarding({ onComplete }: Props) {
                 */}
                 {manualEntry && (
                   <>
-                    <div className="rounded-2xl border border-border bg-card p-4 mb-4 space-y-3">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex-1">
-                          <p className="text-sm font-medium text-foreground">{t('settings.autoMissed')}</p>
-                          <p className="text-xs text-muted-foreground mt-0.5">{t('onboarding.autoMissedNote')}</p>
-                        </div>
-                        <Switch checked={autoMarkMissed} onCheckedChange={setAutoMarkMissed} />
-                      </div>
-                      {autoMarkMissed && (
-                        <div className="flex items-center justify-between gap-3 pt-1 border-t border-border/50">
-                          <span className="text-sm text-foreground">{t('settings.autoMissedTime')}</span>
-                          <Input
-                            type="time"
-                            value={autoMarkMissedTime}
-                            onChange={(e) => setAutoMarkMissedTime(e.target.value || '00:00')}
-                            className="w-28"
-                          />
-                        </div>
-                      )}
-                      <p className="text-xs text-muted-foreground italic">
-                        {t('onboarding.editLaterNote')}
-                      </p>
-                    </div>
-
+                    <p className="mb-4 text-sm text-foreground">{t('onboarding.autoMissedNote')}</p>
                     <div className="space-y-2">
                       <Button size="lg" className="w-full" onClick={() => { setSkipBalances(false); goNext(); }}>
                         {t('common.next')}

@@ -1,3 +1,4 @@
+import { useLocalDay } from '@/hooks/useLocalDay';
 import { useUserPrefs } from '@/hooks/useUserPrefs';
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -38,13 +39,21 @@ export default function Prayers() {
     const raw = searchParams.get('date');
     if (raw && /^\d{4}-\d{2}-\d{2}$/.test(raw)) {
       const d = new Date(raw + 'T12:00:00');
-      if (!Number.isNaN(d.getTime()) && !((d.getTime() > Date.now()) && getDateString(d) !== getDateString(new Date()))) {
+      if (getDateString(d) === raw && !((d.getTime() > Date.now()) && getDateString(d) !== getDateString(new Date()))) {
         return d;
       }
-      if (!Number.isNaN(d.getTime())) return d;
     }
     return new Date();
   });
+
+  const todayKey = useLocalDay();
+  const previousToday = useRef(todayKey);
+  useEffect(() => {
+    if (getDateString(selectedDate) === previousToday.current && previousToday.current !== todayKey) {
+      setSelectedDate(new Date());
+    }
+    previousToday.current = todayKey;
+  }, [todayKey, selectedDate]);
 
   // Keep URL in sync when navigating days so calendar deep-links stay honest.
   useEffect(() => {

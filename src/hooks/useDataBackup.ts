@@ -5,7 +5,7 @@ import {
   clearAllData,
   createBackup,
   restoreBackup,
-  type RestoreResult,
+  type RestoreResult, type BackupSummary,
 } from '@/lib/backup';
 
 export type { RestoreResult };
@@ -39,7 +39,10 @@ export function useDataBackup() {
   const importData = useCallback((file: File): Promise<RestoreResult> => {
     return new Promise((resolve) => {
       const reader = new FileReader();
-      reader.onload = (e) => resolve(restoreBackup(String(e.target?.result ?? '')));
+      reader.onload = (e) => {
+        try { resolve(restoreBackup(String(e.target?.result ?? ''), approve)); }
+        catch { resolve({ status: 'unreadable' }); }
+      };
       reader.onerror = () => resolve({ status: 'unreadable' });
       reader.readAsText(file);
     });

@@ -10,7 +10,7 @@ import { Layout } from "@/components/Layout";
 import { Onboarding, hasCompletedOnboarding } from "@/components/Onboarding";
 import Home from "./pages/Home";
 import Prayers from "./pages/Prayers";
-import Qadha from "./pages/Qadha";
+import Qadha, { type UndoPrayer } from "./pages/Qadha";
 import Habits from "./pages/Habits";
 import Insights from "./pages/Insights";
 import Calendar from "./pages/Calendar";
@@ -32,6 +32,7 @@ const pageTransition = { duration: 0.25, ease: [0.4, 0, 0.2, 1] as const };
 
 function AnimatedRoutes({ onPractice }: { onPractice: () => void }) {
   const location = useLocation();
+  const [last, setLast] = useState<UndoPrayer>(null);
 
   const wrap = (node: React.ReactNode) => (
     <motion.div
@@ -51,7 +52,7 @@ function AnimatedRoutes({ onPractice }: { onPractice: () => void }) {
       <Routes location={location} key={location.pathname}>
         <Route path="/" element={wrap(<Home />)} />
         <Route path="/prayers" element={wrap(<Prayers />)} />
-        <Route path="/qadha" element={wrap(<Qadha />)} />
+        <Route path="/qadha" element={wrap(<Qadha last={last} setLast={setLast} />)} />
         <Route path="/habits" element={wrap(<Habits />)} />
         <Route path="/insights" element={wrap(<Insights />)} />
         <Route path="/calendar" element={wrap(<Calendar />)} />

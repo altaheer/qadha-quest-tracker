@@ -1,3 +1,4 @@
+import { normalizeHistory, validBackupEntry } from './backupValidation';
 import { QADHA_COUNT_LIMIT, QADHA_PRAYERS } from './qadhaCounts';
 import { QADHA_PROGRESS_KEY } from './qadhaProgress';
 
@@ -95,6 +96,7 @@ export function backupFilename(date = new Date()): string {
 export type RestoreResult =
   | { status: 'restored'; exportedAt: string | null; restored: number }
   | { status: 'unreadable' }
+  | { status: 'cancelled' }
   | { status: 'invalid' };
 
 /**
@@ -111,7 +113,8 @@ function toEntries(parsed: unknown): Record<string, string> | null {
       // Ignore anything that is not a key this app owns, so a tampered or
       // unrelated file cannot write arbitrary entries into localStorage.
       if (!(APP_STORAGE_KEYS as readonly string[]).includes(key)) continue;
-      if (typeof value === 'string') out[key] = value;
+      if (typeof value !== 'string') return null;
+      out[key] = value;
     }
     return out;
   }
@@ -120,6 +123,7 @@ function toEntries(parsed: unknown): Record<string, string> | null {
   if (v1.version === 1 && isRecord(v1.data)) {
     const out: Record<string, string> = {};
     for (const [field, value] of Object.entries(v1.data)) {
+      if (!Object.prototype.hasOwnProperty.call(V1_FIELD_TO_KEY, field)) continue;
       const key = V1_FIELD_TO_KEY[field];
       if (!key || value === undefined || value === null) continue;
       out[key] = typeof value === 'string' ? value : JSON.stringify(value);
@@ -135,6 +139,8 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 function validQadhaEntries(entries: Record<string, string>): boolean {
   try {
+    if ('prayer-history' in entries) entries['prayer-history'] = normalizeHistory(entries['prayer-history']);
+    if (!Object.entries(entries).every(([key, value]) => validBackupEntry(key, value))) return false;
     if ('qadha-prayer-counts' in entries) {
       const counts: unknown = JSON.parse(entries['qadha-prayer-counts']);
       if (!isRecord(counts)) return false;
@@ -163,7 +169,15 @@ function validQadhaEntries(entries: Record<string, string>): boolean {
   }
 }
 
-export function restoreBackup(fileContents: string): RestoreResult {
+export type BackupSummary = { days: number; remaining: number; previousDays: number; previousRemaining: number; removed: string[] };
+
+function summarize(entries: Record<string, string>) {
+  const days = Object.keys(JSON.parse(entries['prayer-history'] || '{}')).length;
+  const counts = JSON.parse(entries['qadha-prayer-counts'] || '{}');
+  return { days, remaining: QADHA_PRAYERS.reduce((sum,k) => sum + (counts[k] || 0), 0) };
+}
+
+export function restoreBackup(fileContents: string, approve?: (preview: BackupSummary) => boolean): RestoreResult {
   let parsed: unknown;
   try {
     parsed = JSON.parse(fileContents);
@@ -176,10 +190,26 @@ export function restoreBackup(fileContents: string): RestoreResult {
     return { status: 'invalid' };
   }
 
-  // Replace rather than merge: a restore should reproduce the backed-up state,
-  // not blend it with whatever is currently on the device.
-  for (const key of APP_STORAGE_KEYS) localStorage.removeItem(key);
-  for (const [key, value] of Object.entries(entries)) localStorage.setItem(key, value);
+  const records = ['prayer-history','qadha-prayer-counts',QADHA_PROGRESS_KEY,'habits-tracking',
+    'nafilah-history','sawm-qadha-count','missions','missions-ended','missions-completed','timebound-habits'];
+  if (!records.some(key => key in entries)) return { status: 'invalid' };
+  const previous = createBackup().entries;
+  const incoming = summarize(entries);
+  const old = summarize(previous);
+  const removed = records.filter(key => key in previous && !(key in entries));
+  if (approve && !approve({ ...incoming, previousDays: old.days, previousRemaining: old.remaining, removed })) {
+    return { status: 'cancelled' };
+  }
+
+  const replace = (snapshot: Record<string,string>) => {
+    for (const key of APP_STORAGE_KEYS) localStorage.removeItem(key);
+    for (const [key, value] of Object.entries(snapshot)) localStorage.setItem(key, value);
+  };
+  try { replace(entries); }
+  catch {
+    replace(previous);
+    return { status: 'unreadable' };
+  }
 
   const exportedAt =
     typeof (parsed as { exportedAt?: unknown }).exportedAt === 'string'

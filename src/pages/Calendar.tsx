@@ -38,10 +38,9 @@ function readJSON<T>(key: string, fallback: T): T {
   }
 }
 
-function cellTone(status: PrayerStatus | undefined, isPast: boolean): 'done' | 'missed' | 'none' {
+function cellTone(status: PrayerStatus | undefined, _isPast: boolean): 'done' | 'missed' | 'none' {
   if (status === 'ontime' || status === 'jamaah' || status === 'late') return 'done';
   if (status === 'missed') return 'missed';
-  if (isPast) return 'missed';
   return 'none';
 }
 
@@ -264,7 +263,7 @@ export default function Calendar() {
                 {PRAYER_KEYS.map((k) => {
                   const s = selectedDetail.prayer.statuses[k];
                   const done = s === 'ontime' || s === 'jamaah' || s === 'late';
-                  const missed = s === 'missed' || (selectedKey < todayKey && s === 'pending');
+                  const missed = s === 'missed';
                   return (
                     <span
                       key={k}
@@ -288,12 +287,12 @@ export default function Calendar() {
               </p>
             </div>
 
-            <Link
+            {selectedKey <= todayKey && <Link
               to={`/prayers?date=${selectedKey}`}
               className="inline-flex items-center justify-center rounded-full bg-primary/10 px-4 py-2 text-sm font-medium text-primary transition-colors hover:bg-primary/15"
             >
               {t('calendar.openInPrayers' as never)}
-            </Link>
+            </Link>}
           </div>
         )}
       </div>

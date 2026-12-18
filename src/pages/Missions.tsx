@@ -65,8 +65,8 @@ export default function MissionsPage() {
 
   const handleBegin = () => {
     if (!parsed) return;
-    const days = Math.max(1, Number(daysValue) || 0);
-    const misses = Math.max(0, Number(missesValue) || 0);
+    const days = Math.min(36500, Math.max(1, Math.floor(Number(daysValue) || 0)));
+    const misses = Math.min(days - 1, Math.max(0, Math.floor(Number(missesValue) || 0)));
     if (days < 1) return;
     createMission({
       actionType: parsed.actionType,

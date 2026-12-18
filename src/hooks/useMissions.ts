@@ -144,29 +144,33 @@ export function computeProgress(mission: Mission): MissionProgress {
   today.setHours(0, 0, 0, 0);
 
   const msPerDay = 86400000;
-  const rawElapsed = Math.floor((today.getTime() - start.getTime()) / msPerDay) + 1;
+  const ordinal = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / msPerDay;
+  const rawElapsed = ordinal(today) - ordinal(start) + 1;
+  const closedDays = Math.min(mission.days, Math.max(0, rawElapsed - 1));
   const daysElapsed = Math.max(0, Math.min(mission.days, rawElapsed));
 
   let progress = 0;
+  let missesUsed = 0;
   for (let i = 0; i < daysElapsed; i++) {
     const d = new Date(start);
     d.setDate(start.getDate() + i);
     const key = getDateString(d);
     if (isDayFulfilled(key, mission, prayerHistory, habitsHistory, nafilahHistory)) {
       progress++;
+    } else if (i < closedDays) {
+      missesUsed++;
     }
   }
 
-  const missesAllowed = mission.missesAllowed ?? Math.ceil(mission.days * 0.1);
-  const missesUsed = Math.max(0, daysElapsed - progress);
-  const daysRemaining = Math.max(0, mission.days - daysElapsed);
+  const missesAllowed = Math.min(mission.days - 1, mission.missesAllowed ?? Math.ceil(mission.days * 0.1));
+  const daysRemaining = Math.max(0, mission.days - closedDays);
   const bonus = getActionBasePoints(mission) * mission.days;
 
   let derivedStatus: MissionStatus = mission.status;
   if (mission.status === 'active') {
     if (missesUsed > missesAllowed) {
       derivedStatus = 'ended';
-    } else if (progress >= mission.days - missesAllowed && daysElapsed >= mission.days) {
+    } else if (progress >= mission.days - missesAllowed && (closedDays >= mission.days || progress === mission.days)) {
       derivedStatus = 'completed';
     }
   }

@@ -214,9 +214,11 @@ export function useAchievements(): AchievementsResult {
   useEffect(() => {
     const bump = () => setTick((t) => t + 1);
     window.addEventListener('storage', bump);
+    window.addEventListener('app-storage-changed', bump);
     window.addEventListener('qadha-updated', bump);
     return () => {
       window.removeEventListener('storage', bump);
+      window.removeEventListener('app-storage-changed', bump);
       window.removeEventListener('qadha-updated', bump);
     };
   }, []);

@@ -35,10 +35,9 @@ function readJSON<T>(key: string, fallback: T): T {
 
 type PrayerCellState = 'done' | 'missed' | 'none';
 
-function prayerCellState(s: PrayerStatus | undefined, isPast: boolean): PrayerCellState {
+function prayerCellState(s: PrayerStatus | undefined, _isPast: boolean): PrayerCellState {
   if (s === 'ontime' || s === 'jamaah' || s === 'late') return 'done';
   if (s === 'missed') return 'missed';
-  if (isPast) return 'missed';
   return 'none';
 }
 
@@ -130,19 +129,19 @@ export default function Home() {
     const todayData = prayerHistory[todayKey];
     let prayersDoneToday = 0;
     PRAYER_KEYS.forEach((p) => {
-      const s = todayData?.prayers[p]?.status;
+      const s = todayData?.prayers?.[p]?.status;
       if (s === 'ontime' || s === 'jamaah' || s === 'late') prayersDoneToday++;
     });
 
     const pendingPrayersToday = PRAYER_KEYS.filter((p) => {
-      const s = todayData?.prayers[p]?.status;
+      const s = todayData?.prayers?.[p]?.status;
       return !s || s === 'pending';
     });
 
     const prayerGrid: Record<string, PrayerCellState[]> = {};
     days.forEach((dk) => {
       const day = prayerHistory[dk];
-      prayerGrid[dk] = PRAYER_KEYS.map((p) => prayerCellState(day?.prayers[p]?.status, dk < todayKey));
+      prayerGrid[dk] = PRAYER_KEYS.map((p) => prayerCellState(day?.prayers?.[p]?.status, dk < todayKey));
     });
 
     const allIds = habitCategories.flatMap((c) => c.habits.map((h) => h.id));

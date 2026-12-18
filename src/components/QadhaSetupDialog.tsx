@@ -19,24 +19,19 @@ const PRAYERS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'] as const;
  * The Qadha page's entry point into the same guided flow onboarding uses —
  * for anyone who skipped it at the start, or who wants to redo the estimate.
  */
-export function QadhaSetupDialog() {
+export function QadhaSetupDialog({ onApplied }: { onApplied?: () => void }) {
   const { t, isRTL } = useTranslation();
-  const { setCount, totalPrayers } = useQadhaPrayers();
+  const { totalPrayers } = useQadhaPrayers();
   const [open, setOpen] = useState(false);
   /** Remounts the flow on each open so it starts at the first question. */
   const [runId, setRunId] = useState(0);
 
   const handleApply = (perPrayer: number) => {
     if (totalPrayers > 0 && !window.confirm(t('qadhaProgress.replacePlan'))) return;
-    PRAYERS.forEach((p) => setCount(p, perPrayer));
-    // Ensure siblings pick up the batch even if effects coalesce oddly.
-    try {
-      const next = Object.fromEntries(PRAYERS.map((p) => [p, perPrayer]));
-      localStorage.setItem('qadha-prayer-counts', JSON.stringify(next));
-      window.dispatchEvent(new Event('qadha-updated'));
-    } catch {
-      /* ignore quota / private mode */
-    }
+    const next = Object.fromEntries(PRAYERS.map((p) => [p, perPrayer]));
+    localStorage.setItem('qadha-prayer-counts', JSON.stringify(next));
+    window.dispatchEvent(new Event('qadha-updated'));
+    onApplied?.();
     setOpen(false);
   };
 

@@ -66,7 +66,7 @@ describe('first release user journeys', () => {
     localStorage.setItem('qadha-prayer-counts', '{"fajr":17}');
     const file = new File([JSON.stringify({ app: 'qadha-tracker', version: 2, entries: {'qadha-prayer-counts': '{"fajr":1}'} })], 'backup.json');
     fireEvent.change(picker!, { target: { files: [file] } });
-    expect(confirm).toHaveBeenCalledOnce();
+    await waitFor(() => expect(confirm).toHaveBeenCalledOnce());
     expect(localStorage.getItem('qadha-prayer-counts')).toBe('{"fajr":17}');
   });
 
@@ -204,4 +204,18 @@ describe('first release user journeys', () => {
     expect(await screen.findAllByRole('button', { name: /سجّل قضاء صلاة/ })).toHaveLength(5);
     expect(document.documentElement.dir).toBe('rtl');
   });
+});
+
+it('keeps undo available across tab changes within the session', async () => {
+  localStorage.setItem('qadha-prayer-counts', '{"fajr":3}');
+  render(<App />);
+  fireEvent.click(await screen.findByRole('button', {name:'Mark Fajr as made up'}));
+  await screen.findByRole('button',{name:'Undo'});
+  const nav = document.querySelector('nav.fixed')!;
+  fireEvent.click(nav.querySelector('a[href="/"]')!);
+  await waitFor(() => expect(screen.queryByRole('button',{name:'Undo'})).toBeNull(), { timeout: 2500 });
+  fireEvent.click(nav.querySelector('a[href="/qadha"]')!);
+  fireEvent.click(await screen.findByRole('button',{name:'Undo'}, {timeout: 2500}));
+  expect(JSON.parse(localStorage.getItem('qadha-prayer-counts')!).fajr).toBe(3);
+  expect(readProgress()[todayKey()]).toBeUndefined();
 });

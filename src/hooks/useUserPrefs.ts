@@ -11,7 +11,7 @@ type Prefs = {
 };
 
 const KEY = 'app-prefs';
-const DEFAULTS: Prefs = { theme: 'system', showArabic: false, showPoints: false, autoMarkMissed: true, autoMarkMissedTime: '00:00' };
+const DEFAULTS: Prefs = { theme: 'system', showArabic: false, showPoints: false, autoMarkMissed: false, autoMarkMissedTime: '00:00' };
 
 function read(): Prefs {
   if (typeof window === 'undefined') return DEFAULTS;

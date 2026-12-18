@@ -17,7 +17,7 @@ import { resetOnboarding } from '@/components/Onboarding';
 import { Page, PageHeader } from '@/components/common';
 
 export default function Settings({ onPractice }: { onPractice: () => void }) {
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
   const { showPoints, setShowPoints, showArabic, setShowArabic, autoMarkMissed, setAutoMarkMissed, autoMarkMissedTime, setAutoMarkMissedTime } = useUserPrefs();
   const { supported: notificationsSupported, permission: notificationPermission, requestPermission } = useLocalNotifications();
   const { exportData, importData, clearData } = useDataBackup();
@@ -49,12 +49,26 @@ export default function Settings({ onPractice }: { onPractice: () => void }) {
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
-    if (!file || !window.confirm(t('settings.restoreConfirm'))) return;
+    if (!file) return;
 
-    const result = await importData(file);
+    const result = await importData(file, info => {
+      const labels = {
+        sv: ['Nu → kopia', 'Dagar med bönhistorik', 'Qadha kvar', 'Saknas i kopian och tas bort'],
+        en: ['Current → backup', 'Days of prayer history', 'Qadha left', 'Missing from backup and will be removed'],
+        tr: ['Şimdi → yedek', 'Namaz kaydı olan gün', 'Kalan kaza', 'Yedekte yok ve silinecek'],
+        ar: ['الآن ← النسخة', 'أيام سجل الصلاة', 'القضاء المتبقي', 'غير موجود في النسخة وسيُحذف'],
+      }[lang];
+      return window.confirm([
+        labels[0], labels[1] + ': ' + info.previousDays + ' → ' + info.days,
+        labels[2] + ': ' + info.previousRemaining + ' → ' + info.remaining,
+        info.removed.length ? labels[3] + ': ' + info.removed.join(', ') : '',
+        t('settings.restoreConfirm'),
+      ].join('\n'));
+    });
+    if (result.status === 'cancelled') return;
     if (result.status === 'restored') {
       toast({ title: t('common.done'), description: t('settings.restored') });
-      setTimeout(() => window.location.reload(), 1500);
+      window.location.reload();
       return;
     }
     toast({
@@ -143,7 +157,7 @@ export default function Settings({ onPractice }: { onPractice: () => void }) {
           </CardContent>
         </Card>
 
-        <Card className="border-border/50">
+        {notificationsSupported && <Card className="border-border/50">
           <CardHeader className="pb-3">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
@@ -174,7 +188,7 @@ export default function Settings({ onPractice }: { onPractice: () => void }) {
               />
             </div>
           </CardContent>
-        </Card>
+        </Card>}
 
         <Card className="border-border/50">
           <CardHeader className="pb-3">
