@@ -58,12 +58,19 @@ export default function Settings({ onPractice }: { onPractice: () => void }) {
         tr: ['Şimdi → yedek', 'Namaz kaydı olan gün', 'Kalan kaza', 'Yedekte yok ve silinecek'],
         ar: ['الآن ← النسخة', 'أيام سجل الصلاة', 'القضاء المتبقي', 'غير موجود في النسخة وسيُحذف'],
       }[lang];
-      return window.confirm([
+      const approved = window.confirm([
         labels[0], labels[1] + ': ' + info.previousDays + ' → ' + info.days,
         labels[2] + ': ' + info.previousRemaining + ' → ' + info.remaining,
         info.removed.length ? labels[3] + ': ' + info.removed.join(', ') : '',
         t('settings.restoreConfirm'),
       ].join('\n'));
+      if (!approved || !info.clearsHistory) return approved;
+      return window.confirm({
+        sv: 'Kopian saknar registrerade böner. Vill du verkligen radera hela din nuvarande bönehistorik?',
+        en: 'This backup has no recorded prayers. Delete all your current prayer history?',
+        tr: 'Yedekte namaz kaydı yok. Mevcut namaz geçmişinizin tamamı silinsin mi?',
+        ar: 'لا تحتوي النسخة على صلوات مسجلة. هل تريد حذف سجل صلواتك الحالي بالكامل؟',
+      }[lang]);
     });
     if (result.status === 'cancelled') return;
     if (result.status === 'restored') {

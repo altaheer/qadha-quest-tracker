@@ -167,7 +167,8 @@ export default function Home() {
   const habitsDone = getCompletedCount();
   const habitsTotal = getActiveCount();
   const habitsRemaining = Math.max(0, habitsTotal - habitsDone);
-  const dayComplete = data.pendingPrayersToday.length === 0 && habitsRemaining === 0;
+  const missedToday = PRAYER_KEYS.filter(p => prayers[p].status === 'missed');
+  const dayComplete = data.prayersDoneToday === PRAYER_KEYS.length && habitsRemaining === 0;
 
   return (
     <Page className="space-y-3">
@@ -208,6 +209,11 @@ export default function Home() {
               {data.pendingPrayersToday.map((p) => (
                 <Chip key={p} to="/prayers" tone="accent">
                   {t(`prayerNames.${p}` as never)}
+                </Chip>
+              ))}
+              {missedToday.map(p => (
+                <Chip key={p} to="/prayers">
+                  {t(`prayerNames.${p}` as never)} · {t('status.missed')}
                 </Chip>
               ))}
               {habitsRemaining > 0 && (

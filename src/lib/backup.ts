@@ -169,10 +169,19 @@ function validQadhaEntries(entries: Record<string, string>): boolean {
   }
 }
 
-export type BackupSummary = { days: number; remaining: number; previousDays: number; previousRemaining: number; removed: string[] };
+export type BackupSummary = { clearsHistory: boolean; days: number; remaining: number; previousDays: number; previousRemaining: number; removed: string[] };
 
 function summarize(entries: Record<string, string>) {
-  const days = Object.keys(JSON.parse(entries['prayer-history'] || '{}')).length;
+  const rows = JSON.parse(entries['prayer-history'] || '{}');
+  const days = Object.values(rows).filter(row => {
+    if (!isRecord(row)) return false;
+    const prayers = isRecord(row.prayers) ? row.prayers : row;
+    return Object.values(prayers).some(entry => {
+      const status = isRecord(entry) ? entry.status : entry;
+      return typeof status === 'string' && status !== 'pending';
+    }) || (isRecord(row.sunnah) && Object.values(row.sunnah).some(items =>
+      Array.isArray(items) && items.some(item => item?.completed === true)));
+  }).length;
   const counts = JSON.parse(entries['qadha-prayer-counts'] || '{}');
   return { days, remaining: QADHA_PRAYERS.reduce((sum,k) => sum + (counts[k] || 0), 0) };
 }
@@ -197,7 +206,9 @@ export function restoreBackup(fileContents: string, approve?: (preview: BackupSu
   const incoming = summarize(entries);
   const old = summarize(previous);
   const removed = records.filter(key => key in previous && !(key in entries));
-  if (approve && !approve({ ...incoming, previousDays: old.days, previousRemaining: old.remaining, removed })) {
+  const clearsHistory = old.days > 0 && incoming.days === 0;
+  if (clearsHistory && !approve) return { status: 'cancelled' };
+  if (approve && !approve({ ...incoming, clearsHistory, previousDays: old.days, previousRemaining: old.remaining, removed })) {
     return { status: 'cancelled' };
   }
 

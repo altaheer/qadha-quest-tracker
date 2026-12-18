@@ -219,3 +219,27 @@ it('keeps undo available across tab changes within the session', async () => {
   expect(JSON.parse(localStorage.getItem('qadha-prayer-counts')!).fajr).toBe(3);
   expect(readProgress()[todayKey()]).toBeUndefined();
 });
+
+it('does not celebrate five missed prayers even with no active habits', async () => {
+  const { habitCategories } = await import('./hooks/useHabitsTracking');
+  localStorage.setItem('habits-paused', JSON.stringify(habitCategories.flatMap(c => c.habits.map(h => h.id))));
+  history.replaceState({}, '', '/');
+  const prayers = Object.fromEntries(['fajr','dhuhr','asr','maghrib','isha'].map(p => [p,{status:'missed'}]));
+  localStorage.setItem('prayer-history', JSON.stringify({ [todayKey()]: { prayers } }));
+  render(<App />);
+  await screen.findByText(/Fajr · Missed/);
+  expect(screen.queryByText(/The day is complete/)).toBeNull();
+});
+
+it('keeps history when the second confirmation is declined', async () => {
+  history.replaceState({}, '', '/settings');
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(true).mockReturnValue(false);
+  const old = JSON.stringify({ [todayKey()]: { prayers: { fajr: { status: 'late' } } } });
+  localStorage.setItem('prayer-history', old);
+  const { container } = render(<App />);
+  await screen.findByRole('heading', { name: 'Settings' });
+  const file = new File([JSON.stringify({app:'qadha-tracker',version:2,entries:{'prayer-history':'{}'}})], 'backup.json');
+  fireEvent.change(container.querySelector('input[type=file]')!, {target:{files:[file]}});
+  await waitFor(() => expect(confirm).toHaveBeenCalledTimes(2));
+  expect(localStorage.getItem('prayer-history')).toBe(old);
+});

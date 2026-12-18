@@ -184,3 +184,18 @@ describe('Test 4 restore safeguards', () => {
     } finally { target.setItem = original; }
   });
 });
+
+it('does not treat pending placeholders as a replacement for recorded prayers', () => {
+  const old = '{"2026-01-01":{"fajr":"late"}}';
+  localStorage.setItem('prayer-history', old);
+  const file = JSON.stringify({app:'qadha-tracker',version:2,entries:{
+    'prayer-history':'{"2026-02-01":{"prayers":{"asr":{"status":"pending"}}}}'
+  }});
+  expect(restoreBackup(file).status).toBe('cancelled');
+  expect(restoreBackup(file, preview => {
+    expect(preview.clearsHistory).toBe(true);
+    expect(preview.days).toBe(0);
+    return false;
+  }).status).toBe('cancelled');
+  expect(localStorage.getItem('prayer-history')).toBe(old);
+});
