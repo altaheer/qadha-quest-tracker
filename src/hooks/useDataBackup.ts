@@ -36,7 +36,7 @@ export function useDataBackup() {
     return 'started';
   }, []);
 
-  const importData = useCallback((file: File): Promise<RestoreResult> => {
+  const importData = useCallback((file: File, approve: (preview: BackupSummary) => boolean): Promise<RestoreResult> => {
     return new Promise((resolve) => {
       const reader = new FileReader();
       reader.onload = (e) => {
