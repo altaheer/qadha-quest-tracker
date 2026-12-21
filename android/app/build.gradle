@@ -18,7 +18,7 @@ android {
     }
     buildTypes {
         debug {
-            applicationIdSuffix '.qa6'
+            applicationIdSuffix '.qa61'
             versionNameSuffix '-qa'
         }
         release {

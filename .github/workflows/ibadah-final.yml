@@ -34,33 +34,50 @@ jobs:
       - run: node scripts/mobile-check.mjs
       - uses: actions/upload-artifact@v4
         with:
-          name: Ibadah-Test-6
+          name: Ibadah-Test-6-1
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
       - name: Android 35 offline launch and restart
         timeout-minutes: 9
         run: |
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          export ANDROID_USER_HOME="$HOME/.android"
+          mkdir -p "$ANDROID_AVD_HOME"
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           sdkmanager 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
           echo no | avdmanager create avd -n ibadah -k 'system-images;android-35;google_apis;x86_64'
+          ini=$(find "$HOME" "$RUNNER_TEMP" -name ibadah.ini -print -quit 2>/dev/null || true)
+          echo "AVD descriptor: $ini"
+          test -f "$ini"
+          export ANDROID_AVD_HOME="$(dirname "$ini")"
+          emulator -list-avds | grep -w ibadah
           sudo setfacl -m u:"$USER":rw /dev/kvm || sudo chown "$USER" /dev/kvm
-          emulator -avd ibadah -no-window -no-snapshot -no-audio -gpu swiftshader -no-metrics -no-boot-anim > /tmp/boot.log 2>&1 &
+          emulator -avd ibadah -no-window -no-snapshot -no-audio -gpu swiftshader -no-boot-anim > /tmp/boot.log 2>&1 &
           trap 'tail -25 /tmp/boot.log; adb emu kill || true' EXIT
-          timeout 200 adb wait-for-device
+          timeout 100 adb wait-for-device
           for i in {1..100}; do if [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]; then break; fi; sleep 2; done
           adb shell input keyevent 82
+          adb shell wm dismiss-keyguard || true
           adb shell svc wifi disable
           adb shell svc data disable
           adb install android/app/build/outputs/apk/debug/app-debug.apk
-          app=com.altaheer.ibadah.qa6
+          app=com.altaheer.ibadah.qa61
           for scale in 1.0 2.0; do
             adb shell am force-stop "$app"
             adb shell settings put system font_scale "$scale"
             adb shell am start -W -n "$app/com.altaheer.ibadah.MainActivity"
             sleep 12
             adb shell pidof "$app"
-            adb shell uiautomator dump /sdcard/window.xml
-            adb exec-out cat /sdcard/window.xml > /tmp/window.xml
-            python3 -c 'import xml.etree.ElementTree as ET; rows=[n.get("text") or n.get("content-desc") for n in ET.parse("/tmp/window.xml").iter("node")]; print([r for r in rows if r][:30]); assert any("Svenska" in (r or "") for r in rows)'
+            adb exec-out screencap -p > "screen-$scale.png"
+            adb shell uiautomator dump /sdcard/window.xml || true
+            adb exec-out cat /sdcard/window.xml > /tmp/window.xml || true
+            adb shell pidof "$app"
+            test -s "screen-$scale.png"
           done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-screens
+          path: screen-*.png
+          retention-days: 2

@@ -6,7 +6,7 @@ interface ImanHeatmapProps {
 }
 
 export function ImanHeatmap({ data }: ImanHeatmapProps) {
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
   const getLevelColor = (level: number) => {
     switch (level) {
       case 0: return 'bg-muted/50';
@@ -23,9 +23,9 @@ export function ImanHeatmap({ data }: ImanHeatmapProps) {
   const weeks = useMemo(() => {
     const result: { date: string; level: number }[][] = [];
     let currentWeek: { date: string; level: number }[] = [];
-    
+
     data.forEach((day, index) => {
-      const date = new Date(day.date);
+      const date = new Date(day.date + 'T12:00:00');
       if (index === 0) {
         // Pad the first week with empty days
         const dayOfWeek = date.getDay();
@@ -33,89 +33,54 @@ export function ImanHeatmap({ data }: ImanHeatmapProps) {
           currentWeek.push({ date: '', level: -1 });
         }
       }
-      
+
       currentWeek.push(day);
-      
+
       if (currentWeek.length === 7) {
         result.push(currentWeek);
         currentWeek = [];
       }
     });
-    
+
     if (currentWeek.length > 0) {
       result.push(currentWeek);
     }
-    
+
     return result;
   }, [data]);
 
-  // Get month labels
-  const monthLabels = useMemo(() => {
-    const labels: { month: string; weekIndex: number }[] = [];
-    let lastMonth = -1;
-    
-    weeks.forEach((week, weekIndex) => {
-      const validDay = week.find(d => d.date);
-      if (validDay) {
-        const date = new Date(validDay.date);
-        const month = date.getMonth();
-        if (month !== lastMonth) {
-          const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Maj', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dec'];
-          labels.push({ month: monthNames[month], weekIndex });
-          lastMonth = month;
-        }
-      }
-    });
-    
-    return labels;
-  }, [weeks]);
-
+  const monthFormat = new Intl.DateTimeFormat(lang, { month: 'short' });
+  const dayFormat = new Intl.DateTimeFormat(lang, { weekday: 'narrow' });
+  const legend = { sv: ['Mindre','Mer'], tr: ['Az','Çok'], en: ['Less','More'], ar: ['أقل','أكثر'] }[lang];
   return (
     <div className="gradient-card rounded-xl p-4 shadow-card border border-border/50">
-      {/* Month labels */}
-      <div className="flex mb-1 text-xs text-muted-foreground pl-6">
-        {monthLabels.map((label, i) => (
-          <span 
-            key={i}
-            className="absolute"
-            style={{ marginLeft: `${label.weekIndex * 12 + 24}px` }}
-          >
-            {label.month}
-          </span>
-        ))}
-      </div>
-      
-      {/* Heatmap grid */}
-      <div className="flex gap-0.5 overflow-x-auto pb-2 pt-4">
-        <div className="flex flex-col gap-0.5 text-xs text-muted-foreground mr-1">
-          <span className="h-2.5 leading-none">S</span>
-          <span className="h-2.5 leading-none">M</span>
-          <span className="h-2.5 leading-none">T</span>
-          <span className="h-2.5 leading-none">O</span>
-          <span className="h-2.5 leading-none">T</span>
-          <span className="h-2.5 leading-none">F</span>
-          <span className="h-2.5 leading-none">L</span>
+      <div role="region" aria-label={t('insights.heatmap')} tabIndex={0} className="overflow-x-auto pb-2">
+        <div className="grid gap-x-1 gap-y-1 text-xs text-muted-foreground" style={{
+          width: 'max-content', gridTemplateColumns: `auto repeat(${weeks.length}, 0.875rem)`,
+        }}>
+          {weeks.map((week, i) => {
+            const first = week.find(day => day.date && day.date.endsWith('-01'));
+            if (!first) return null;
+            return <span key={first.date} className="whitespace-nowrap" style={{gridRow:1,gridColumn:i+2}}>
+              {monthFormat.format(new Date(first.date + 'T12:00:00'))}
+            </span>;
+          })}
+          {Array.from({length:7}, (_,d) =>
+            <span key={d} style={{gridRow:d+2,gridColumn:1}} className="leading-none text-center">
+              {dayFormat.format(new Date(2026,0,4+d))}
+            </span>)}
+          {weeks.map((week,i) => week.map((day,d) =>
+            <div key={i+'-'+d} style={{gridRow:d+2,gridColumn:i+2}}
+              className={`w-3.5 h-3.5 rounded-sm ${day.level >= 0 ? getLevelColor(day.level) : 'bg-transparent'}`}
+              title={day.date ? `${day.date}: ${t('insightsLabels.level')} ${day.level}` : ''} />
+          ))}
         </div>
-        {weeks.map((week, weekIndex) => (
-          <div key={weekIndex} className="flex flex-col gap-0.5">
-            {week.map((day, dayIndex) => (
-              <div
-                key={dayIndex}
-                className={`w-2.5 h-2.5 rounded-sm ${day.level >= 0 ? getLevelColor(day.level) : 'bg-transparent'}`}
-                title={day.date ? `${day.date}: ${t('insightsLabels.level')} ${day.level}` : ''}
-              />
-            ))}
-          </div>
-        ))}
       </div>
-      
-      {/* Legend */}
-      <div className="flex justify-end items-center gap-1 mt-2 text-xs text-muted-foreground">
-        <span>Mindre</span>
-        {[0, 1, 2, 3, 4, 5].map(level => (
-          <div key={level} className={`w-2.5 h-2.5 rounded-sm ${getLevelColor(level)}`} />
-        ))}
-        <span>Mer</span>
+      <div className="flex flex-wrap justify-end items-center gap-1 mt-2 text-xs text-muted-foreground">
+        <span>{legend[0]}</span>
+        {[0,1,2,3,4,5].map(level =>
+          <div key={level} className={`w-2.5 h-2.5 rounded-sm ${getLevelColor(level)}`} />)}
+        <span>{legend[1]}</span>
       </div>
     </div>
   );
