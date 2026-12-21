@@ -1,0 +1,64 @@
+name: Ibadah store previews
+on:
+  push:
+    branches: [qa/ibadah-store-shots]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund && npm run build
+      - run: npm install --ignore-scripts --prefix "$RUNNER_TEMP/qa" playwright-core@1.56.1
+      - run: |
+          mkdir screenshots
+          sha256sum dist/assets/*.js dist/assets/*.css
+          NODE_PATH="$RUNNER_TEMP/qa/node_modules" node <<'JS'
+          const {chromium}=require('playwright-core'),fs=require('fs');
+          (async()=>{
+            const b=await chromium.launch({executablePath:'/usr/bin/google-chrome'});
+            for(const [width,height,routes] of [[432,768,['home','qadha','prayers','habits','calendar','insights','missions']],[800,800,['qadha','prayers','home']],[1024,768,['calendar','insights','habits','qadha']],[440,704,['qadha','home','prayers']]]){
+              const w=width,h=Math.round(w*height/width);
+              const p=await b.newPage({viewport:{width:w,height:h},isMobile:true,hasTouch:true,locale:'en-US',timezoneId:'Europe/Stockholm',deviceScaleFactor:2.5,serviceWorkers:'block'});
+              await p.route('**/*',r=>{
+                const u=new URL(r.request().url());if(u.host!=='localhost')return r.abort();
+                const f='dist'+u.pathname;
+                return r.fulfill({path:fs.existsSync(f)&&fs.statSync(f).isFile()?f:'dist/index.html'})
+              });
+              await p.addInitScript(()=>{
+                const hist={},hab={},done={},names=['fajr','dhuhr','asr','maghrib','isha'];
+                const day=n=>{let d=new Date();d.setDate(d.getDate()-n);return d.toLocaleDateString('sv-SE')};
+                for(let n=0;n<40;n++){
+                  hist[day(n)]={prayers:Object.fromEntries(names.map((k,i)=>[k,{status:!n&&i>2?'pending':(n+i)%4===1?'jamaah':(n+i*2)%9===3?'late':'ontime'}]))};
+                  hab[day(n)]=Object.fromEntries(['morning-adhkar','wake-dua','bismillah','evening-adhkar','sleep-dua','sleep-3quls','sleep-kursi'].slice(0,3+n%5).map(k=>[k,true]));
+                  if(n%7!==4)done[day(n)]=n===0?3:1+n%5;
+                }
+                const seed={'app-language':'en','onboarding-complete':'1','practice-guide-offered':'1','qadha-prayer-counts':{fajr:32,dhuhr:28,asr:30,maghrib:26,isha:34},'qadha-completed-by-day':done,'app-prefs':{theme:'light',showPoints:true,showArabic:false},'prayer-history':hist,'habits-tracking':hab,missions:[{id:'sample',actionType:'prayer',actionId:'fajr',days:30,missesAllowed:3,startDate:day(10),status:'active'}]};
+                for(const [k,v] of Object.entries(seed))localStorage.setItem(k,typeof v==='string'?v:JSON.stringify(v))
+              });
+              for(const route of routes){
+                await p.goto('http://localhost/'+(route==='home'?'':route));
+                await p.waitForTimeout(1250);
+                console.log(w,route,await p.locator('main button').evaluateAll(bs=>bs.filter(b=>b.querySelector('svg.lucide-x')).map(b=>b.outerHTML.slice(0,160))));
+                await p.locator('main button:has(svg.lucide-x)').evaluateAll(bs=>bs.filter(b=>b.closest('div')?.parentElement?.querySelector('svg.lucide-lightbulb')||/dismiss|close|got it/i.test(b.getAttribute('aria-label')||'')).forEach(b=>b.click()));
+                await p.waitForTimeout(400);
+                await p.screenshot({path:'screenshots/'+w+route+'.png',animations:'disabled'});
+              }
+              await p.close()
+            }
+            await b.close()
+          })().catch(e=>{console.error(e);process.exit(1)})
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: store-shots
+          path: screenshots/
+          retention-days: 1
