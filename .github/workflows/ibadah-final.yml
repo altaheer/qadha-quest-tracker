@@ -1,0 +1,60 @@
+name: Ibadah final QA
+on:
+  push:
+    branches: [qa/ibadah-final-test-5]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TZ: Europe/Stockholm
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run build:android
+      - name: Verify APK, release bundle and web payload
+        run: |
+          cd android
+          ./gradlew bundleRelease
+          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner" verify --verbose app/build/outputs/apk/debug/app-debug.apk
+          unzip -tq app/build/outputs/bundle/release/app-release.aab
+          sha256sum ../dist/assets/*.js ../dist/assets/*.css
+      - run: node scripts/mobile-check.mjs
+      - name: Android 35 offline launch and restart
+        timeout-minutes: 9
+        run: |
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          sdkmanager 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          echo no | avdmanager create avd -n ibadah -k 'system-images;android-35;google_apis;x86_64'
+          sudo setfacl -m u:"$USER":rw /dev/kvm || sudo chown "$USER" /dev/kvm
+          emulator -avd ibadah -no-window -no-snapshot -no-audio -gpu swiftshader_indirect -no-boot-anim > /tmp/boot.log 2>&1 &
+          trap 'tail -25 /tmp/boot.log; adb emu kill || true' EXIT
+          timeout 200 adb wait-for-device
+          for i in {1..100}; do if [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]; then break; fi; sleep 2; done
+          adb shell input keyevent 82
+          adb shell svc wifi disable
+          adb shell svc data disable
+          adb install android/app/build/outputs/apk/debug/app-debug.apk
+          app=com.altaheer.ibadah.qa5
+          for scale in 1.0 2.0; do
+            adb shell am force-stop "$app"
+            adb shell settings put system font_scale "$scale"
+            adb shell am start -W -n "$app/com.altaheer.ibadah.MainActivity"
+            sleep 8
+            adb shell pidof "$app"
+            adb shell uiautomator dump /sdcard/window.xml
+            adb exec-out cat /sdcard/window.xml > /tmp/window.xml
+            python3 -c 'import xml.etree.ElementTree as ET; rows=[n.get("text") or n.get("content-desc") for n in ET.parse("/tmp/window.xml").iter("node")]; print([r for r in rows if r][:30]); assert any("Svenska" in (r or "") for r in rows)'
+          done
