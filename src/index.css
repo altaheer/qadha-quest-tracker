@@ -310,3 +310,37 @@ html, body { overscroll-behavior-y: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* Let large text reflow inside the phone viewport. */
+main { overflow-wrap: anywhere; }
+main h1, main h2, main h3 { hyphens: auto; }
+main[data-view="/settings"] .flex,
+main[data-view="/settings"] .inline-flex,
+main[data-view="/habits"] .gradient-card .flex,
+main[data-view="/calendar"] .justify-between { flex-wrap: wrap; }
+main[data-view="/settings"] .inline-flex, main[data-view="/settings"] input, main[data-view="/settings"] button { max-width: 100%; }
+main[data-view="/settings"] .inline-flex { justify-content: center; }
+main[data-view="/settings"] .tap-target { padding-inline: 8px; }
+main[data-view="/habits"] .gradient-card .flex-1 { min-width: min(100%, 7rem); }
+main[data-view="/habits"] .gradient-card .flex-1 > .flex-1 { min-width: 0; }
+main[data-view="/habits"] .gradient-card .p-3 { padding-inline: 8px; }
+main[data-view="/insights"] section { min-width: 0; max-width: 100%; overflow-x: auto; }
+main[data-view="/calendar"] > div { padding-inline: 8px; }
+main[data-view="/calendar"] .grid-cols-7 { gap: 2px; }
+main[data-view="/calendar"] .grid-cols-7 button {
+  min-width: 0; padding-inline: 0; width: 100%; min-height: 48px;
+}
+main[data-view="/calendar"] .grid-cols-7 button > span:first-child { font-size: min(.875rem, 7vw); }
+main[data-view="/calendar"] .grid-cols-7 .h-1\.5 { width: 4px; height: 4px; }
+main[data-view="/calendar"] .grid-cols-7 .mt-0\.5 { gap: 1px; }
+@media (max-width: 400px) {
+  main > .mx-auto, main > .page { padding-inline: 12px; }
+  main[data-view="/"] .px-5, main[data-view="/settings"] .rounded-lg > div { padding-inline: 12px; }
+}
+main[data-view="/habits"] .flex.items-center.gap-2.px-2,
+main[data-view="/habits"] .flex.flex-1.items-center.gap-3.px-2 { flex-wrap: wrap; }
+main[data-view="/habits"] .flex.items-center.gap-2.px-2 > .flex-1 { min-width: 0; max-width: 100%; }
+main[data-view="/habits"] .flex.items-center.gap-2.px-2 .shrink-0 { max-width: 100%; }
+main[data-view="/habits"] .flex.items-center.gap-2.px-2 .truncate { white-space: normal; }
+main[data-view="/insights"] .flex.items-center.justify-between.gap-3 { flex-wrap: wrap; }
+main[data-view="/insights"] .flex.gap-1\.5.flex-1 { flex-wrap: wrap; }

@@ -45,7 +45,7 @@ export function Layout({ children }: LayoutProps) {
             </div>
           </header>
 
-          <main className="bottom-nav-offset flex-1 overflow-auto md:pb-0">{children}</main>
+          <main data-view={pathname} className="bottom-nav-offset flex-1 overflow-auto md:pb-0">{children}</main>
         </div>
 
         <BottomNav />
